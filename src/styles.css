@@ -1,0 +1,822 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/source-serif-4/400.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The look of the whole site. Phones first; tab: from 761px, lap: from 901px, desk: from 1001px. */
+@theme inline {
+  --breakpoint-*: initial;
+  --breakpoint-tab: 761px;
+  --breakpoint-lap: 901px;
+  --breakpoint-desk: 1001px;
+
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+
+  --color-*: initial;
+  --color-white: #fff;
+  --color-field: var(--field);
+  --color-dawn: var(--dawn);
+  --color-dusk: var(--dusk);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-fill: var(--fill);
+  --color-edge: var(--edge);
+  --color-acc: var(--acc);
+  --color-onacc: var(--onacc);
+  --color-tint: var(--tint);
+  --color-bar: var(--bar);
+  --color-hot: var(--hot);
+  --color-hotbg: var(--hotbg);
+  --color-veil: var(--veil);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spacing-gutter: clamp(16px, 4.2vw, 60px);
+  --spacing-head: clamp(18px, 3.4vh, 34px);
+}
+
+@layer base {
+  :root {
+    --field: #f8f9fd;
+    --dawn: #e3e9fb;
+    --dusk: #fdebe3;
+    --card: #fff;
+    --ink: #1d2336;
+    --soft: #5a637a;
+    --line: #1d233614;
+    --fill: #eef1f8;
+    --edge: #8f99b5;
+    --acc: #3d52d5;
+    --onacc: #fff;
+    --tint: #e6eafc;
+    --bar: #c8d1f8;
+    --hot: #c43d2c;
+    --hotbg: #fdebe7;
+    --veil: #eef1fac7;
+    /* shadow colour, its strength, and the light on an upper edge */
+    --sh: 46 58 110;
+    --k: 1;
+    /* the line of the site: the space above it, and all of it */
+    --head: clamp(18px, 3.4vh, 34px);
+    --nav: calc(var(--head) + 110px);
+    @variant tab {
+      --nav: calc(var(--head) + 48px);
+    }
+    --soften: cubic-bezier(0.22, 0.8, 0.3, 1);
+    --hi: #fff;
+    color-scheme: light;
+  }
+  :root:has(.warm) {
+    --dusk: #fcd9ce;
+  }
+  :root.dark {
+    --field: #1e2442;
+    --dawn: #3a4a8c;
+    --dusk: #51365a;
+    --card: #313960;
+    --ink: #f1f3fa;
+    --soft: #b3bbd2;
+    --line: #ffffff17;
+    --fill: #3c4570;
+    --edge: #8791b3;
+    --acc: #a9b7ff;
+    --onacc: #1a2040;
+    --tint: #3b4675;
+    --bar: #4d5a92;
+    --hot: #ffa799;
+    --hotbg: #553542;
+    --veil: #161a28c9;
+    --sh: 6 8 20;
+    --k: 3;
+    --hi: #ffffff14;
+    color-scheme: dark;
+  }
+  :root.dark:has(.warm) {
+    --dusk: #5b3444;
+  }
+  html {
+    /* a swipe turns a page of a book, and does not leave it */
+    overscroll-behavior-x: none;
+    scrollbar-color: var(--edge) transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply min-h-dvh font-sans text-ink antialiased;
+    font-size: 15px;
+    line-height: 1.4;
+    letter-spacing: -0.006em;
+    background:
+      radial-gradient(90vw 70vh at 12% 0, var(--dawn), transparent 70%) fixed,
+      radial-gradient(70vw 60vh at 100% 100%, var(--dusk), transparent 70%) fixed,
+      var(--field);
+  }
+  button,
+  select,
+  label,
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--acc);
+    outline-offset: 3px;
+    /* for what has no shape of its own; rounded things keep theirs */
+    border-radius: 8px;
+  }
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+  ::placeholder {
+    color: var(--soft);
+    opacity: 1;
+  }
+  /* the browser's own black marks, made like the arrow of a select */
+  input[list]::-webkit-calendar-picker-indicator {
+    display: none !important;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator {
+    margin-right: -4px;
+    opacity: 0.6;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+/* a surface that floats above the page */
+@utility raise {
+  background: var(--card);
+  box-shadow:
+    inset 0 1px 0 var(--hi),
+    0 0 0 0.5px rgb(var(--sh) / calc(0.06 * var(--k))),
+    0 2px 4px rgb(var(--sh) / calc(0.04 * var(--k))),
+    0 10px 22px -6px rgb(var(--sh) / calc(0.1 * var(--k))),
+    0 34px 60px -28px rgb(var(--sh) / calc(0.22 * var(--k)));
+  @variant dark {
+    background: linear-gradient(#3b4473, #2c3357);
+  }
+}
+/* the round shadow under small things that sit on a raised surface */
+@utility lift {
+  box-shadow:
+    0 0 0 0.5px rgb(var(--sh) / 0.12),
+    0 5px 12px -3px rgb(var(--sh) / 0.35);
+}
+
+/* large thin numbers, titles */
+@utility figure {
+  font-weight: 300;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+@utility title-1 {
+  font-size: clamp(38px, 4.4vw, 60px);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+}
+@utility title-2 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* text and select fields; --px is the space on both sides */
+@utility field {
+  --px: 18px;
+  width: 100%;
+  height: 48px;
+  border: 1.5px solid var(--edge);
+  border-radius: 24px;
+  padding: 0 var(--px);
+  font-size: 16px;
+  &[aria-invalid='true'] {
+    border-color: var(--hot);
+  }
+}
+@utility pick {
+  --px: 16px;
+  /* smaller, and iPhones zoom in */
+  font-size: 16px;
+  height: 48px;
+  border-radius: 24px;
+  appearance: none;
+  padding: 0 calc(var(--px) + 22px) 0 var(--px);
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent calc(50% - 1px), var(--soft) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 1px)),
+    linear-gradient(-45deg, transparent calc(50% - 1px), var(--soft) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 1px));
+  background-size: 6px 6px;
+  background-position:
+    right calc(var(--px) + 5px) center,
+    right var(--px) center;
+  background-repeat: no-repeat;
+  & option {
+    color: var(--ink);
+    background: var(--card);
+  }
+  /* the open list in the look of the site; browsers without this show their own */
+  @supports (appearance: base-select) {
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    &::picker-icon {
+      display: none;
+    }
+    &::picker(select) {
+      margin: 8px 0;
+      border: 0;
+      border-radius: 24px;
+      padding: 6px;
+      min-width: anchor-size(width);
+      max-width: calc(100vw - 32px);
+      max-height: 360px;
+      background: var(--card);
+      color: var(--ink);
+      box-shadow:
+        0 0 0 0.5px rgb(var(--sh) / calc(0.1 * var(--k))),
+        0 18px 40px -12px rgb(var(--sh) / calc(0.3 * var(--k)));
+    }
+    & option {
+      min-height: 44px;
+      gap: 12px;
+      border-radius: 18px;
+      padding: 0 14px;
+      background: none;
+      white-space: normal;
+      &:is(:hover, :focus-visible) {
+        background: var(--fill);
+      }
+      &:focus-visible {
+        outline-offset: -2.5px;
+        border-radius: 18px;
+      }
+      &:checked {
+        background: var(--tint);
+        font-weight: 500;
+      }
+      &::checkmark {
+        order: 1;
+        margin-left: auto;
+        color: var(--acc);
+      }
+    }
+  }
+}
+
+/* a drawn book cover: light along the spine */
+@utility cover {
+  container: cover / inline-size;
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 4px 8px 8px 4px;
+  box-shadow:
+    0 2px 4px rgb(var(--sh) / calc(0.1 * var(--k))),
+    0 16px 28px -14px rgb(var(--sh) / calc(0.42 * var(--k)));
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0) 4%, rgb(20 25 50 / 0.14) 6%, rgb(255 255 255 / 0.12) 9%, rgb(255 255 255 / 0) 40%);
+  }
+}
+/* the colour of the book, softly behind it; set --glow on a parent */
+@utility glow {
+  &::before {
+    content: '';
+    position: absolute;
+    width: 150%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--glow), transparent 66%);
+    opacity: 0.36;
+    pointer-events: none;
+    @variant dark {
+      opacity: 0.26;
+    }
+  }
+}
+/* an open book lying on the page */
+@utility spread {
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 0.5px rgb(var(--sh) / 0.1),
+    6px 6px 0 -1px var(--card),
+    7px 7px 0 -1px rgb(var(--sh) / 0.12),
+    -6px 6px 0 -1px var(--card),
+    -7px 7px 0 -1px rgb(var(--sh) / 0.12),
+    0 60px 90px -40px rgb(var(--sh) / calc(0.5 * var(--k)));
+}
+@utility fold {
+  @variant tab {
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(50% - 60px);
+      width: 120px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgb(var(--sh) / 0.05) 30%, rgb(var(--sh) / 0.17) 49.5%, rgb(var(--sh) / 0.2) 50%, rgb(var(--sh) / 0.08) 56%, transparent);
+    }
+  }
+}
+/* range input; set --at to how far it is, in percent */
+@utility range {
+  appearance: none;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  background: none;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--acc) var(--at), var(--bar) var(--at));
+  }
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--acc) var(--at), var(--bar) var(--at));
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -9px;
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow:
+      0 0 0 0.5px rgb(var(--sh) / 0.2),
+      0 4px 12px -2px rgb(var(--sh) / 0.5);
+  }
+  &::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--card);
+    box-shadow: 0 4px 12px -2px rgb(var(--sh) / 0.5);
+  }
+  .dark &::-webkit-slider-thumb {
+    background: var(--acc);
+  }
+  .dark &::-moz-range-thumb {
+    background: var(--acc);
+  }
+}
+/* the lines of a barcode; set --c for another colour */
+@utility stripes {
+  background: linear-gradient(90deg, var(--c, var(--ink)) 0 4%, transparent 0 8%, var(--c, var(--ink)) 0 10%, transparent 0 16%, var(--c, var(--ink)) 0 24%, transparent 0 28%, var(--c, var(--ink)) 0 31%, transparent 0 38%, var(--c, var(--ink)) 0 41%, transparent 0 45%, var(--c, var(--ink)) 0 54%, transparent 0 58%, var(--c, var(--ink)) 0 60%, transparent 0 67%, var(--c, var(--ink)) 0 73%, transparent 0 77%, var(--c, var(--ink)) 0 79%, transparent 0 85%, var(--c, var(--ink)) 0 92%, transparent 0 96%, var(--c, var(--ink)) 0);
+}
+@utility no-bar {
+  scrollbar-width: none;
+}
+/* the red line that runs over a book while the camera looks */
+@utility beam {
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px #fff;
+  &::after {
+    content: '';
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 50%;
+    height: 3px;
+    border-radius: 2px;
+    background: #ff5a45;
+    box-shadow: 0 0 16px 2px #ff5a45;
+    animation: beam 1.9s ease-in-out infinite alternate;
+  }
+}
+/* the drawings of components/scene.tsx */
+@keyframes march {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+@keyframes ring {
+  0%,
+  40%,
+  100% {
+    transform: rotate(0);
+  }
+  6%,
+  18%,
+  30% {
+    transform: rotate(7deg);
+  }
+  12%,
+  24% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes glowing {
+  50% {
+    opacity: 0.65;
+  }
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  50% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+}
+@keyframes sound {
+  from {
+    transform: scaleY(0.35);
+  }
+}
+@keyframes seek {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translate(9px, -8px);
+  }
+  50% {
+    transform: translate(-4px, 7px);
+  }
+  75% {
+    transform: translate(-10px, -5px);
+  }
+}
+@keyframes scan {
+  0%,
+  45%,
+  55%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translate(-72px, 14px);
+  }
+  78% {
+    transform: translate(78px, 8px);
+  }
+}
+@keyframes reach {
+  0%,
+  100% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+}
+@keyframes land {
+  0% {
+    opacity: 0;
+    transform: translateY(-46px);
+  }
+  22%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes dip {
+  50% {
+    transform: translateY(-15px);
+  }
+}
+/* a book that is on its way, see components/opening.tsx */
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+/* played forth and back: what opens first closes last, and what turned less lies on top */
+@keyframes leaf-cover {
+  0%,
+  10% {
+    transform: rotateY(0);
+  }
+  74%,
+  100% {
+    transform: rotateY(-180deg);
+  }
+}
+@keyframes leaf-1 {
+  0%,
+  18% {
+    transform: rotateY(0);
+  }
+  80%,
+  100% {
+    transform: rotateY(-178deg);
+  }
+}
+@keyframes leaf-2 {
+  0%,
+  24% {
+    transform: rotateY(0);
+  }
+  86%,
+  100% {
+    transform: rotateY(-175deg);
+  }
+}
+@keyframes leaf-3 {
+  0%,
+  30% {
+    transform: rotateY(0);
+  }
+  92%,
+  100% {
+    transform: rotateY(-172deg);
+  }
+}
+@keyframes aside {
+  0%,
+  10% {
+    transform: none;
+  }
+  80%,
+  100% {
+    transform: translateX(50%);
+  }
+}
+@keyframes run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes beam {
+  from {
+    top: 14%;
+  }
+  to {
+    top: 84%;
+  }
+}
+/* how screens and their parts arrive. All of it is short, plays once, and is off for people who want less motion */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from, 14px));
+  }
+}
+@keyframes tall {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes wide {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fan {
+  from {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0);
+  }
+  65% {
+    transform: scale(1.2);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes lift {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  40%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@keyframes look {
+  0%,
+  100% {
+    transform: translate(-34%, 8%);
+  }
+  50% {
+    transform: translate(34%, -8%);
+  }
+}
+@keyframes ripple {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+/* the first things in it come one after the other, the many below are just there; --from is how far away they start */
+@utility cascade {
+  & > :nth-child(-n + 24) {
+    animation: rise 0.4s var(--soften) backwards;
+  }
+  & > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+  & > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  & > :nth-child(4) {
+    animation-delay: 90ms;
+  }
+  & > :nth-child(5) {
+    animation-delay: 120ms;
+  }
+  & > :nth-child(6) {
+    animation-delay: 150ms;
+  }
+  & > :nth-child(7) {
+    animation-delay: 180ms;
+  }
+  & > :nth-child(8) {
+    animation-delay: 210ms;
+  }
+  & > :nth-child(9) {
+    animation-delay: 240ms;
+  }
+  & > :nth-child(n + 10) {
+    animation-delay: 270ms;
+  }
+}
+/* a button at work: its words make room for three dots. A quick answer comes before they show */
+@utility waiting {
+  position: relative;
+  color: transparent !important;
+  cursor: progress;
+  &::after {
+    content: '';
+    position: absolute;
+    width: 39px;
+    height: 8px;
+    background: radial-gradient(circle, var(--dot, var(--soft)) 3.5px, transparent 4px) 0 0 / 13px 8px repeat-x;
+    animation: arrive 0.2s 0.15s backwards, glowing 1s ease-in-out infinite;
+  }
+}
+/* the cover that was pressed grows into the one of the next screen */
+[data-cover],
+[data-fly] {
+  view-transition-name: cover;
+}
+/* only the cover flies. The rest of the page takes no part, as the browser would ignore every tap on it until the end */
+:root {
+  view-transition-name: none;
+}
+#page {
+  animation: arrive 0.24s;
+  /* what gets the focus is not left behind the line of the site */
+  & :is(a, button, input, select, textarea, [tabindex]) {
+    scroll-margin-top: calc(var(--nav) + 8px);
+  }
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 0.38s;
+  animation-timing-function: var(--soften);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+/* the text of an ebook: plain, in the type of the site */
+@utility book-text {
+  font-family: var(--font-serif);
+  line-height: 1.62;
+  color: var(--ink);
+  overflow-wrap: break-word;
+  & :is(p, h1, h2, h3, h4, h5, h6, li) {
+    unicode-bidi: plaintext;
+    text-align: start;
+  }
+  & p {
+    text-indent: 1.4em;
+    text-wrap: pretty;
+  }
+  & :is(p:first-of-type, :not(p) + p) {
+    text-indent: 0;
+  }
+  & :is(h1, h2, h3, h4, h5, h6) {
+    font: 300 34px/1.1 var(--font-sans);
+    letter-spacing: -0.04em;
+    margin-bottom: 26px;
+    break-after: avoid;
+    &:not(:first-child) {
+      margin-top: 26px;
+    }
+  }
+  & :is(h3, h4, h5, h6) {
+    font-size: 24px;
+  }
+  & :is(blockquote, ul, ol, dl, pre, table, figure, hr) {
+    margin: 1em 0;
+  }
+  & :is(blockquote, ul, ol, dd) {
+    padding-left: 1.4em;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & pre {
+    font-size: 0.8em;
+    white-space: pre-wrap;
+  }
+  & a {
+    color: var(--acc);
+    text-decoration: underline;
+  }
+  & :is(img, svg) {
+    display: inline-block;
+    max-width: 100%;
+    max-height: 100cqh;
+    object-fit: contain;
+  }
+}
+/* room for the small player at the end of a page */
+@media (max-width: 760px) {
+  body:has([data-mini]) #page {
+    padding-bottom: 92px;
+  }
+}

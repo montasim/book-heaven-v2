@@ -1,0 +1,44 @@
+import { Link, createFileRoute, notFound } from '@tanstack/react-router'
+import { AboutPage } from '#/components/about.tsx'
+import { useApp } from '#/components/app.tsx'
+import { Wall } from '#/components/wall.tsx'
+import { getAuthor, saveAuthor } from '#/lib/actions.ts'
+import { allSeries, byAuthor, sameSeries } from '#/lib/series.ts'
+import { tab } from '#/lib/title.ts'
+
+export const Route = createFileRoute('/authors/$name')({
+  loader: ({ params }) => getAuthor({ data: { name: params.name } }),
+  head: ({ params }) => ({ meta: [{ title: tab(params.name) }] }),
+  component: Screen,
+})
+
+function Screen() {
+  const { v } = useApp()
+  const about = Route.useLoaderData()
+  const books = byAuthor(v.items, Route.useParams().name)
+  if (!books.length) throw notFound()
+
+  const name = books[0].author
+  const series = allSeries(books).map((s) => ({ name: s.name, books: sameSeries(books, s.name) })).sort((a, b) => b.books.length - a.books.length)
+  const others = books.filter((b) => !b.series)
+  return (
+    <AboutPage name={name} about={about} save={(bio) => saveAuthor({ data: { name, bio } })} fan={books.slice(0, 3)} count={books.length} word={`${books.length === 1 ? 'book' : 'books'} on the shelf`}>
+      {series.map((s) => (
+        <section key={s.name} className="pb-14">
+          <h2 className="title-2 mb-5">
+            <Link to="/series/$name" params={{ name: s.name }} className="hover:text-acc">
+              {s.name} <span className="text-soft">{s.books.length}</span>
+            </Link>
+          </h2>
+          <Wall books={s.books} parts />
+        </section>
+      ))}
+      {others.length > 0 && (
+        <section className="pb-14">
+          <h2 className={series.length ? 'title-2 mb-5' : 'sr-only'}>{series.length ? 'Other books' : 'Books'}</h2>
+          <Wall books={others} />
+        </section>
+      )}
+    </AboutPage>
+  )
+}

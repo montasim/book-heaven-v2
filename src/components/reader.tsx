@@ -1,0 +1,261 @@
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { nextPart } from '#/lib/series.ts'
+import type { Item } from '#/lib/view.ts'
+import { useApp } from './app.tsx'
+import { CloseLink } from './close.tsx'
+import { NextPart } from './next-part.tsx'
+import { Scene } from './scene.tsx'
+import { setDark, useDark } from './theme.ts'
+import { Page, Pill, PillLink, cx } from './ui.tsx'
+
+/** What the page knows and both kinds of books use. */
+export type Reader = {
+  item: Item
+  /** the place in the whole book, 0 to 1 */
+  at: number
+  go: (at: number) => void
+  /** of the letters, in pixels */
+  size: number
+  setSize: (px: number) => void
+  /** of a page that is a picture; 1 fits the screen */
+  zoom: number
+  setZoom: (to: number) => void
+  full: boolean
+  setFull: (on: boolean) => void
+  warm: boolean
+  setWarm: (on: boolean) => void
+}
+type Turning = { page: number; pages: number; first: boolean; last: boolean; prev: () => void; next: () => void; seek: (page: number) => void }
+
+const SIZES = [14, 16, 18, 20, 22, 24, 28, 32, 38, 44]
+const ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+/** The next one up or down; the same when there is none. */
+const step = (all: number[], now: number, by: 1 | -1) => (by > 0 ? all.find((x) => x > now) : all.findLast((x) => x < now)) ?? now
+
+/** The open book with everything around it. Without `turn` there is nothing to read (yet). */
+export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; chapter?: string; turn?: Turning; /** the letters can be larger, not only the page */ text?: boolean; /** one page: no fold in the middle */ flat?: boolean; children: ReactNode }) {
+  const { item, full, setFull } = r
+  const sized = (by: 1 | -1) => (text ? step(SIZES, r.size, by) : step(ZOOMS, r.zoom, by))
+  const resize = (by: 1 | -1) => (text ? r.setSize(sized(by)) : r.setZoom(sized(by)))
+  const now = text ? r.size : r.zoom
+  const [menu, setMenu] = useState(false)
+  const quiet = useQuiet(full && !menu)
+  const { v } = useApp()
+  const more = turn?.last && nextPart(v.items, item, 'ebook')
+  const dark = useDark()
+  const warm = r.warm && !dark
+  const tone = dark ? { tip: 'White page', icon: 'sun' as const } : warm ? { tip: 'Dark page', icon: 'moon' as const } : { tip: 'Warm page', icon: 'sun' as const }
+  const prev = () => turn && !turn.first && turn.prev()
+  const next = () => turn && !turn.last && turn.next()
+
+  const keys = useRef((_: KeyboardEvent) => {})
+  useEffect(() => {
+    keys.current = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && e.key !== '+') || (e.target as Element).matches('dialog,dialog *')) return
+      const arrow = { ArrowLeft: [-90, 0], ArrowRight: [90, 0], ArrowUp: [0, -90], ArrowDown: [0, 90] }[e.key]
+      /* the page slider has its own */
+      if (arrow && (e.target as Element).matches('input')) return
+      const pan = arrow && document.querySelector('[data-pan]')
+      if (pan) {
+        const [left, top] = arrow
+        const room = left > 0 ? pan.scrollLeft + pan.clientWidth < pan.scrollWidth - 1 : pan.scrollLeft > 1
+        if (top || room) {
+          e.preventDefault()
+          return pan.scrollBy({ left, top, behavior: 'smooth' })
+        }
+      }
+      if (e.key === 'ArrowRight') next()
+      if (e.key === 'ArrowLeft') prev()
+      if (e.key === '+' || e.key === '=') resize(1)
+      if (e.key === '-') resize(-1)
+      if (e.key === 'f') setFull(!full)
+      if (e.key === 'Escape' && menu) return setMenu(false)
+      if (e.key === 'Escape' && full) return setFull(false)
+      if (e.key === 'Escape') document.querySelector<HTMLElement>('#page [aria-label=Close]')?.click()
+    }
+  })
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => keys.current(e)
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [])
+
+  const from = useRef<[number, number] | null>(null)
+  const back = { icon: 'prev', label: 'Previous page', 'aria-disabled': !turn || turn.first, onClick: prev } as const
+  const on = { icon: 'next', label: 'Next page', 'aria-disabled': !turn || turn.last, onClick: next } as const
+  const sizes = ([-1, 1] as const).map((by) => (
+    <Pill key={by} aria-label={by < 0 ? 'Smaller text' : 'Larger text'} title={by < 0 ? 'Smaller text' : 'Larger text'} aria-disabled={sized(by) === now} className={cx('w-12! px-0! aria-disabled:shadow-none', by < 0 ? 'text-[15px]' : 'text-xl')} onClick={() => resize(by)}>
+      A
+    </Pill>
+  ))
+  const views = (
+    <>
+      <Pill
+        icon={tone.icon}
+        label={tone.tip}
+        onClick={() => {
+          if (dark || warm) setDark(warm)
+          r.setWarm(!dark && !warm)
+        }}
+      />
+      <Pill icon={full ? 'small' : 'full'} label={full ? 'Leave full screen' : 'Full screen'} aria-pressed={full} onClick={() => setFull(!full)} />
+    </>
+  )
+  const swipe = !flat
+  const fade = cx('transition-opacity duration-300', quiet && 'pointer-events-none opacity-0')
+  return (
+    <Page
+      /* for hours of reading: a quiet dark page with soft white letters, and nothing bright around it */
+      className={cx(
+        'grid h-dvh animate-none! grid-cols-[minmax(0,1fr)] overflow-hidden dark:bg-[#141722]/85 dark:[--card:#1f2433] dark:[--ink:#dfe2ea]',
+        warm && 'bg-[#efe5d1]/70 [--card:#f8efdf] [--fill:#eadcc3] [--ink:#3b2d1c]',
+        full ? 'grid-rows-[minmax(0,1fr)] px-0!' : 'grid-rows-[auto_minmax(0,1fr)_auto]',
+      )}
+    >
+      <div className={cx('relative z-3 flex items-center justify-between gap-2 tab:gap-4', full ? cx(fade, OVER, 'top-0 bg-linear-to-b pt-3 pb-6') : 'pt-head')}>
+        <h1 className="line-clamp-2 min-w-0 wrap-anywhere text-[15px] leading-[1.25] font-medium tracking-[-.02em] tab:flex tab:items-baseline tab:gap-3 tab:text-lg tab:leading-[1.4]">
+          <span className="tab:truncate">{item.title}</span>
+          <small className="hidden min-w-0 text-sm font-normal tracking-normal text-soft tab:block tab:truncate">{chapter}</small>
+        </h1>
+        <div className="flex flex-none gap-1.5 tab:gap-2.5">
+          <div className="flex gap-2.5 max-tab:hidden">
+            {sizes}
+            {views}
+          </div>
+          <div tabIndex={-1} className="relative tab:hidden" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setMenu(false)}>
+            <Pill aria-label="Text and page" title="Text and page" aria-expanded={menu} className="w-12! px-0!" onClick={() => setMenu(!menu)}>
+              Aa
+            </Pill>
+            {menu && (
+              <div className="raise absolute top-[58px] right-0 z-5 flex gap-1.5 rounded-[32px] p-2">
+                {sizes}
+                {views}
+              </div>
+            )}
+          </div>
+          {item.audio?.can && <PillLink icon="ear" label="Listen instead" to="/books/$id/listen" params={{ id: String(item.id) }} replace state />}
+          <CloseLink to="/books/$id" params={{ id: String(item.id) }} />
+        </div>
+      </div>
+
+      <div className={cx('grid min-h-0 grid-cols-[minmax(0,1fr)] items-center justify-center', full ? 'relative' : 'gap-[22px] pt-3 tab:pt-5 tab:grid-cols-[56px_minmax(0,1240px)_56px]')}>
+        <Turn {...back} className={cx('max-tab:hidden', full && cx(fade, SIDE, 'left-4'))} />
+        <div
+          className={cx('spread relative size-full [--pad:24px] tab:[--pad:clamp(28px,4.4vw,64px)]', !flat && 'fold', full ? 'rounded-none! shadow-none!' : 'tab:max-h-[860px]', 'text-ink')}
+          onTouchStart={(e) => (from.current = swipe && e.touches.length === 1 && (visualViewport?.scale ?? 1) < 1.05 ? [e.touches[0].clientX, e.touches[0].clientY] : null)}
+          onTouchEnd={(e) => {
+            if (!from.current || getSelection()?.toString()) return
+            const x = e.changedTouches[0].clientX - from.current[0]
+            const y = e.changedTouches[0].clientY - from.current[1]
+            if (Math.abs(x) > 45 && Math.abs(x) > 1.5 * Math.abs(y)) (x < 0 ? next : prev)()
+          }}
+        >
+          {children}
+        </div>
+        <Turn {...on} className={cx('max-tab:hidden', full && cx(fade, SIDE, 'right-4'))} />
+      </div>
+
+      <div className={cx('flex items-center gap-3 text-soft tabular-nums tab:gap-5', full ? cx(fade, OVER, 'bottom-0 bg-linear-to-t pt-6 pb-3') : 'mx-auto w-full max-w-[1240px] pt-2.5 pb-3.5 tab:pt-5 tab:pb-[30px]')}>
+        <Turn {...back} className="text-ink tab:hidden" />
+        <input
+          type="range"
+          aria-label="Page"
+          className="range"
+          disabled={!turn}
+          min={1}
+          max={turn?.pages ?? 1}
+          value={turn?.page ?? 1}
+          style={{ '--at': `${turn ? (100 * (turn.page - 1)) / Math.max(1, turn.pages - 1) : 0}%` } as React.CSSProperties}
+          onChange={(e) => turn?.seek(+e.target.value)}
+        />
+        <span className="whitespace-nowrap">{turn && `${turn.page} of ${turn.pages}`}</span>
+        {/* no taller than the words beside it, or the pages would be laid out again */}
+        {more ? <NextPart next={more} kind="ebook" className="flex-none tab:-my-3" /> : <Turn {...on} className="text-ink tab:hidden" />}
+      </div>
+    </Page>
+  )
+}
+
+function Turn({ icon, className, ...rest }: { icon: 'prev' | 'next'; label: string; 'aria-disabled': boolean; onClick: () => void; className: string }) {
+  const { label, ...more } = rest
+  return (
+    <Pill {...more} aria-label={label} title={label} className={cx('w-12! px-0! aria-disabled:shadow-none', className)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]">
+        <path d={icon === 'prev' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+      </svg>
+    </Pill>
+  )
+}
+
+/* in full screen the buttons lie over the book, and leave when nobody moves */
+const OVER = 'absolute! inset-x-0 z-3 from-card via-card/85 to-transparent px-4 tab:px-6'
+const SIDE = 'absolute! top-1/2 z-2 -translate-y-1/2!'
+
+/** True when `on` and nothing moved for a while. */
+function useQuiet(on: boolean) {
+  const [quiet, setQuiet] = useState(false)
+  useEffect(() => {
+    if (!on) return setQuiet(false)
+    let timer: ReturnType<typeof setTimeout>
+    let late: ReturnType<typeof setTimeout>
+    let asleep = false
+    let from = [0, 0]
+    const sleep = (on: boolean) => setQuiet((asleep = on))
+    const wake = (e?: Event) => {
+      /* turning pages with the keyboard is reading, not looking for a button */
+      if (e instanceof KeyboardEvent && e.key !== 'Tab') return
+      if (asleep && e instanceof PointerEvent && e.pointerType === 'touch') {
+        /* a swipe turns the page and nothing else; a tap brings the buttons back, but only when it is over, or it would press one */
+        if (e.type === 'pointerdown') from = [e.clientX, e.clientY]
+        if (e.type === 'pointerup' && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 10) late = setTimeout(wake, 300)
+        return
+      }
+      sleep(false)
+      clearTimeout(timer)
+      timer = setTimeout(() => sleep(!document.querySelector('#page button:focus-visible, #page a:focus-visible, #page input:focus-visible')), 2600)
+    }
+    wake()
+    const signs = ['pointermove', 'pointerdown', 'pointerup', 'keydown']
+    for (const x of signs) window.addEventListener(x, wake)
+    return () => {
+      clearTimeout(timer)
+      clearTimeout(late)
+      for (const x of signs) window.removeEventListener(x, wake)
+    }
+  }, [on])
+  return on && quiet
+}
+
+/** Full screen, also where a browser has none for pages (iPhones): there the book fills the window. */
+export function useFull() {
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => {
+      document.removeEventListener('fullscreenchange', on)
+      if (document.fullscreenElement) void document.exitFullscreen()
+    }
+  }, [])
+  return [
+    full,
+    (on: boolean) => {
+      setFull(on)
+      if (on) document.documentElement.requestFullscreen?.().catch(() => {})
+      else if (document.fullscreenElement) void document.exitFullscreen()
+    },
+  ] as const
+}
+
+/** The file came, but nothing can be made of it; or it did not come. */
+export function Failed({ cut, again }: { cut: boolean; again: () => void }) {
+  return (
+    <div role="status" className="absolute inset-0 grid place-content-center place-items-center gap-4 p-6 text-center">
+      <Scene name={cut ? 'offline' : 'torn'} className="w-[min(240px,60vw,30vh)]" />
+      <p className="title-2">{cut ? 'No connection' : 'This file cannot be opened'}</p>
+      <Pill look="go" onClick={again}>
+        Try again
+      </Pill>
+    </div>
+  )
+}
