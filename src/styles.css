@@ -714,6 +714,29 @@
     animation-delay: 270ms;
   }
 }
+/* the parts of a screen come one after the other; --at is when the first does. Parts that do this themselves are left to it */
+@utility enter {
+  & > :not(.enter, .cascade, dialog) {
+    animation: rise 0.6s var(--at, 0ms) var(--soften) backwards;
+  }
+  & > :nth-child(2):not(.enter, .cascade, dialog) {
+    animation-delay: calc(var(--at, 0ms) + 70ms);
+  }
+  & > :nth-child(3):not(.enter, .cascade, dialog) {
+    animation-delay: calc(var(--at, 0ms) + 140ms);
+  }
+  & > :nth-child(4):not(.enter, .cascade, dialog) {
+    animation-delay: calc(var(--at, 0ms) + 210ms);
+  }
+  & > :nth-child(n + 5):not(.enter, .cascade, dialog) {
+    animation-delay: calc(var(--at, 0ms) + 280ms);
+  }
+}
+/* a screen behind a book that still opens waits with all of it (see components/pulled.tsx) */
+:root[data-hold] #page,
+:root[data-hold] #page :is(*, ::before, ::after) {
+  animation-play-state: paused !important;
+}
 /* a button at work: its words make room for three dots. A quick answer comes before they show */
 @utility waiting {
   position: relative;
@@ -737,7 +760,6 @@
   view-transition-name: none;
 }
 #page {
-  animation: arrive 0.24s;
   /* what gets the focus is not left behind the line of the site */
   & :is(a, button, input, select, textarea, [tabindex]) {
     scroll-margin-top: calc(var(--nav) + 8px);

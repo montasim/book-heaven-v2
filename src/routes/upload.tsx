@@ -133,13 +133,13 @@ function Upload() {
         <h1 className="title-2 truncate">{editKind ? 'Edit' : (target?.title ?? 'Upload')}</h1>
       </Bar>
       {!kind ? (
-        <div className="flex flex-col items-center justify-center gap-[22px] pt-5 pb-10 tab:min-h-[calc(100dvh-var(--nav)-80px)] tab:flex-row tab:gap-[clamp(24px,6vw,90px)] tab:pb-[50px]">
+        <div className="enter flex flex-col items-center justify-center gap-[22px] pt-5 pb-10 tab:min-h-[calc(100dvh-var(--nav)-80px)] tab:flex-row tab:gap-[clamp(24px,6vw,90px)] tab:pb-[50px]">
           {KINDS.filter((k) => !search.kind || k === search.kind).map((k) => (
             <Zone key={k} kind={k} onFile={(f) => choose(f, k)} />
           ))}
         </div>
       ) : (
-        <div className="mx-auto grid max-w-[1160px] items-start gap-[26px] pt-[clamp(16px,4vh,40px)] pb-10 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] tab:gap-[clamp(30px,6vw,96px)]">
+        <div className="enter mx-auto grid max-w-[1160px] items-start gap-[26px] pt-[clamp(16px,4vh,40px)] pb-10 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] tab:gap-[clamp(30px,6vw,96px)]">
           <div className="grid justify-items-center gap-[22px] tab:sticky tab:top-[calc(var(--nav)+4px)] tab:gap-[34px]" style={{ '--glow': look.c } as React.CSSProperties}>
             <div className="glow relative grid place-items-center">
               <Cover look={look} title={form.title || 'Title'} author={form.author} className={cx('w-[130px] shadow-[0_4px_10px_rgb(var(--sh)/.16),0_60px_80px_-36px_rgb(var(--sh)/calc(.55*var(--k)))] tab:w-[min(250px,34vh)]', sending && 'animate-[float_3.2s_ease-in-out_infinite]')} />

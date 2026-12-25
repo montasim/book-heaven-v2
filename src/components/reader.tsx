@@ -109,9 +109,10 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
   const fade = cx('transition-opacity duration-300', quiet && 'pointer-events-none opacity-0')
   return (
     <Page
+      still
       /* for hours of reading: a quiet dark page with soft white letters, and nothing bright around it */
       className={cx(
-        'grid h-dvh animate-none! grid-cols-[minmax(0,1fr)] overflow-hidden dark:bg-[#141722]/85 dark:[--card:#1f2433] dark:[--ink:#dfe2ea]',
+        'grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden dark:bg-[#141722]/85 dark:[--card:#1f2433] dark:[--ink:#dfe2ea]',
         warm && 'bg-[#efe5d1]/70 [--card:#f8efdf] [--fill:#eadcc3] [--ink:#3b2d1c]',
         full ? 'grid-rows-[minmax(0,1fr)] px-0!' : 'grid-rows-[auto_minmax(0,1fr)_auto]',
       )}

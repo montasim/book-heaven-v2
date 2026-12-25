@@ -36,7 +36,7 @@ function Lent() {
         <Count n={v.out.length}>lent</Count>
       </Bar>
       {v.out.length ? (
-        <div className="mx-auto max-w-[1120px] pt-3 pb-2.5 lap:pb-0">
+        <div className="cascade mx-auto max-w-[1120px] pt-3 pb-2.5 lap:pb-0">
           <div className={ROW} aria-hidden="true">
             <div className="relative col-span-full h-[30px] text-sm text-soft *:absolute *:-translate-x-1/2 *:whitespace-nowrap lap:col-span-1 lap:col-start-3">
               {ticks.map((t) => (

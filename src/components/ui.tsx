@@ -128,10 +128,10 @@ export function Switch({ className, ...rest }: ComponentProps<'input'>) {
   )
 }
 
-/** The frame of a screen. `warm` turns the evening colour up when something needs you. */
-export function Page({ children, warm, className, style }: { children: ReactNode; warm?: boolean; className?: string; style?: CSSProperties }) {
+/** The frame of a screen. `warm` turns the evening colour up when something needs you; `still` is just there, without arriving. */
+export function Page({ children, warm, still, className, style }: { children: ReactNode; warm?: boolean; still?: boolean; className?: string; style?: CSSProperties }) {
   return (
-    <main id="page" tabIndex={-1} className={cx('min-h-[calc(100dvh-var(--nav))] px-gutter', warm && 'warm', className)} style={style}>
+    <main id="page" tabIndex={-1} className={cx('min-h-[calc(100dvh-var(--nav))] px-gutter', !still && 'enter', warm && 'warm', className)} style={style}>
       {children}
     </main>
   )

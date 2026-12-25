@@ -125,7 +125,7 @@ function Screen() {
                 <th scope="col" className="text-right">Paid</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="cascade">
               {books.map((b) => (
                 <Row key={b.id} b={b} cur={lib.site.currency} />
               ))}

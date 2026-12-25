@@ -82,9 +82,9 @@ function Spending() {
       >
         <h1 className="title-2">Spending</h1>
       </Bar>
-      <div className="grid min-h-[calc(100dvh-var(--nav)-80px)] content-center items-end gap-[22px] pt-3.5 pb-9 tab:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] tab:gap-[clamp(28px,5.4vw,84px)]">
+      <div className="enter grid min-h-[calc(100dvh-var(--nav)-80px)] content-center items-end gap-[22px] pt-3.5 pb-9 tab:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] tab:gap-[clamp(28px,5.4vw,84px)]">
         <Pile sp={sp} money={money} limit={by === 'month' && <Limit budget={budget} onSet={setBudget} />} />
-        <section aria-label="Over time" className="-order-1 min-w-0 tab:order-none">
+        <section aria-label="Over time" className="enter -order-1 min-w-0 [--at:120ms] tab:order-none">
           <Seg
             label="Period"
             value={by}

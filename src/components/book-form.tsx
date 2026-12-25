@@ -82,7 +82,7 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
   return (
     <One look={look} title={f.title} author={f.author} tall>
       <Keep when={JSON.stringify(f) !== JSON.stringify(first)} done={done} title="Leave without saving?" />
-      <form onSubmit={save} className="grid w-full max-w-[480px] gap-5 tab:gap-[26px]">
+      <form onSubmit={save} className="enter grid w-full max-w-[480px] gap-5 tab:gap-[26px]">
         {manual ? (
           <>
             <h1 className="sr-only">{edit ? 'Edit' : 'Add a book'}</h1>

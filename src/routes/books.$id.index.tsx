@@ -36,7 +36,8 @@ function Screen() {
     else setLeaving(false)
   }
   return (
-    <Page warm={needsOwner(lib, v)} className="overflow-x-clip">
+    /* key: from part to part of a series each one arrives */
+    <Page key={b.id} warm={needsOwner(lib, v)} className="overflow-x-clip">
       <One
         look={b.look}
         title={b.title}

@@ -58,6 +58,7 @@ export function Pulled({ b, from, read, onDone }: Pull & { onDone: () => void })
     const path = location.pathname
     const { w, h, x, y, start } = at
     let hurry = false
+    const show = () => void delete document.documentElement.dataset.hold
     /* from book to book, as through a series: closing goes back to where the person was before the first */
     const replace = !read && /^\/books\/\d/.test(path)
     /* x is where the back of the book is, y its middle */
@@ -93,12 +94,15 @@ export function Pulled({ b, from, read, onDone }: Pull & { onDone: () => void })
         await veil.finished
         /* left with the back button in the meantime */
         if (gone || location.pathname !== path) return
-        /* the next screen loads behind the book */
+        /* the next screen loads behind the book, and arrives when the book gives way */
+        document.documentElement.dataset.hold = ''
         await Promise.all([navigate({ to: read ? '/books/$id/read' : '/books/$id', params: { id: String(b.id) }, replace, viewTransition: false }), ...moves.map((m) => m.finished)])
         from.style.opacity = ''
         /* an ebook that is nearly there: the open book waits for it, and after a second its own screen says how far it is */
         for (let i = 0; i < 10 && !hurry && !gone && document.querySelector('[data-opening]'); i++) await new Promise((r) => setTimeout(r, 100))
-        if (!gone) await stage.current!.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 420, easing: 'ease-in-out', fill: 'forwards' }).finished
+        if (gone) return
+        setTimeout(show, 160)
+        await stage.current!.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], { duration: 420, easing: 'ease-in-out', fill: 'forwards' }).finished
       } catch {
         /* cancelled: the screen itself is what matters */
       } finally {
@@ -107,6 +111,7 @@ export function Pulled({ b, from, read, onDone }: Pull & { onDone: () => void })
     })()
     return () => {
       gone = true
+      show()
       moves.forEach((m) => m.cancel())
       from.style.opacity = ''
     }
