@@ -36,6 +36,13 @@
       "when": 1798188336404,
       "tag": "0004_series_page",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798215583860,
+      "tag": "0005_copies",
+      "breakpoints": true
     }
   ]
 }

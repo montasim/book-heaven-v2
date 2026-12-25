@@ -57,6 +57,7 @@ export type View = ReturnType<typeof view>
 export const describe = (b: Item, today = 0) =>
   `${b.title}, ${b.author}` +
   (b.loan ? (b.with ? ` (with ${b.with.name})` : ` (back ${backOn(b.loan, today)})`) : '') +
+  (b.copies > 1 ? `, ${b.copies} copies` : '') +
   KINDS.filter((k) => b[k]).map((k) => `, ${KIND_WORD[k].toLowerCase()}${b[k]!.can ? '' : ' private'}`).join('')
 
 /** The request of the person looking, for this book. */

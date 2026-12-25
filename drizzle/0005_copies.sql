@@ -1,0 +1,1 @@
+ALTER TABLE "book" ADD COLUMN "copies" integer DEFAULT 1 NOT NULL;

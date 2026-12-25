@@ -300,7 +300,7 @@ test('a series and a part are kept, and a part needs a series', async () => {
   const add = (more: object) => work.addBook('o', { title: 'Dune Messiah', author: 'A. Writer', genre: 'Fiction', pages: null, isbn: null, about: '', series: 'Dune', part: 2, price: null, kind: 'store', shop: '', date: iso(now), ...more })
   await add({})
   const b = (await library(visitor)).books.find((x) => x.title === 'Dune Messiah')!
-  expect(b).toMatchObject({ series: 'Dune', part: 2 })
+  expect(b).toMatchObject({ series: 'Dune', part: 2, copies: 1 })
   /* the paper copy of an ebook: what was typed wins, and nothing typed keeps what is there */
   const file = await addBook('Heretics', { paper: false, series: 'Dune' })
   const at = async () => (await library(owner)).books.find((x) => x.id === file)
@@ -309,8 +309,9 @@ test('a series and a part are kept, and a part needs a series', async () => {
   await db.update(s.book).set({ paper: false }).where(eq(s.book.id, file))
   await add({ title: 'Heretics', series: '-', part: null })
   expect(await at()).toMatchObject({ series: 'Dune', part: 5 })
-  await add({ id: b.id, series: '-' })
-  expect((await library(owner)).books.find((x) => x.id === b.id)).toMatchObject({ series: '', part: null })
+  await add({ id: b.id, copies: 2 })
+  await add({ id: b.id, series: '-' }) // copies left out: they stay
+  expect((await library(owner)).books.find((x) => x.id === b.id)).toMatchObject({ series: '', part: null, copies: 2 })
 })
 
 test('authors: looked up once, the words of the owner win, and a hidden book gives nothing away', async () => {

@@ -36,6 +36,7 @@ const OnWall = memo(function OnWall({ b, parts, own, today }: { b: Item; parts?:
         </span>
       )}
       <span aria-hidden="true" className={cx('absolute -right-[7px] z-2 flex gap-[3px]', b.loan ? '-top-[9px]' : '-bottom-[9px]')}>
+        {b.copies > 1 && <span className="lift grid h-[26px] min-w-[26px] place-items-center rounded-full bg-card px-1.5 text-[13px] font-medium tabular-nums tab:h-[30px] tab:min-w-[30px]">×{b.copies}</span>}
         {KINDS.filter((k) => b[k]).map((k) => (
           <span key={k} className={cx('lift relative flex h-[26px] min-w-[26px] items-center justify-center gap-1 rounded-full bg-card tab:h-[30px] tab:min-w-[30px]', k === said && 'px-2', b[k]!.can ? 'text-acc' : 'text-soft')}>
             <Icon name={KIND_ICON[k]} className="size-3.5 tab:size-4" />

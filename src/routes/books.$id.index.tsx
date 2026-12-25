@@ -191,6 +191,7 @@ function Facts({ b }: { b: Item }) {
     ...(own ? ([...(own.price == null ? [] : [['tag', cash(own.price, lib.site.currency), 'Paid']]), ['cal', long(own.date), 'Bought'], [own.kind, own.shop, SHOP_WORD[own.kind]]] as [IconName, string, string][]) : []),
     ['shelf', b.genre, 'Subject'],
     ...(b.pages ? [['open', b.pages, 'Pages'] as [IconName, number, string]] : []),
+    ...(b.copies > 1 ? [['grid', b.copies, 'Copies'] as [IconName, number, string]] : []),
   ]
   const past = v.own ? lib.loans.filter((l) => l.book === b.id && l.back != null) : []
   return (

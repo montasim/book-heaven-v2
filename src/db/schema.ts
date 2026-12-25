@@ -41,6 +41,8 @@ export const book = pgTable('book', {
   hidden: boolean().notNull().default(false),
   /** false when it exists only as an ebook or audiobook */
   paper: boolean().notNull().default(true),
+  /** how many of the paper book there are */
+  copies: integer().notNull().default(1),
   /** picks the drawn cover; the id decides when empty */
   skin: integer(),
   /** where the picture of the real cover is kept; the drawn one shows when empty */

@@ -47,6 +47,7 @@ export type Book = {
   /** address of the picture of the real cover */
   cover: string | null
   paper: boolean
+  copies: number
   ebook: BookFile | null
   audio: BookFile | null
   /** only the owner gets these */

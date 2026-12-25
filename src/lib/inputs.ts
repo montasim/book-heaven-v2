@@ -29,6 +29,8 @@ export const bookIn = z.object({
   kind: z.enum(['online', 'page', 'store']),
   shop: line(120),
   date: date.refine((d) => d >= '1900-01-01', 'Check the year'),
+  /** left out: stays as it is, 1 for a new book */
+  copies: z.number().int().min(1).max(999).optional(),
 })
 /** bytes; the browser makes a cover much smaller than this before it is sent */
 export const MAX_COVER = 2_000_000

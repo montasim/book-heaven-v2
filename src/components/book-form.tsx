@@ -48,6 +48,7 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
     kind: edit?.own?.kind ?? last?.kind ?? ('online' as ShopKind),
     shop: edit?.own?.shop ?? last?.shop ?? '',
     date: edit?.own?.date ?? lib.today,
+    copies: String(edit?.copies ?? 1),
   }))
   const [first] = useState(f)
   const done = useRef(false)
@@ -68,7 +69,7 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
     const mine = !edit && v.paper.find((b) => sameBook({ ...b, isbn: b.own!.isbn }, { ...f, author: f.author || 'Unknown author' }))
     if (mine) return onOwned?.(mine)
     begin(async () => {
-      const data = { id: edit?.id, title: f.title, author: f.author, genre: f.genre, pages: Number(f.pages) || null, isbn: f.isbn, about: f.about, series: f.series, part: partIn(f.part), price, kind: f.kind, shop: f.shop, date: iso(f.date) }
+      const data = { id: edit?.id, title: f.title, author: f.author, genre: f.genre, pages: Number(f.pages) || null, isbn: f.isbn, about: f.about, series: f.series, part: partIn(f.part), price, kind: f.kind, shop: f.shop, date: iso(f.date), copies: Number(f.copies) || 1 }
       if (!(await run(saveBook({ data })))) return
       done.current = true
       onSaved({ kind: f.kind, shop: f.shop })
@@ -146,8 +147,8 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
           options={(Object.keys(SHOP_WORD) as ShopKind[]).map((value) => ({ value, label: SHOP_WORD[value], icon: value }))}
           onPick={(kind) => kind !== f.kind && set({ kind, shop: '' })}
         />
-        <div className="grid grid-cols-2 gap-3.5">
-          <Field label="Shop">
+        <div className="grid grid-cols-[1fr_88px] gap-3.5 tab:grid-cols-[1fr_1fr_88px]">
+          <Field label="Shop" className="max-tab:col-span-2">
             <input className="field" list="shops" autoComplete="off" maxLength={120} value={f.shop} onChange={(e) => set({ shop: e.target.value })} />
             <datalist id="shops">
               {shops.map((s) => (
@@ -157,6 +158,9 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
           </Field>
           <Field label="Date">
             <input className="field" type="date" min="1900-01-01" max={iso(lib.today)} value={iso(f.date)} onChange={(e) => e.target.value && day(e.target.value) <= lib.today && set({ date: day(e.target.value) })} />
+          </Field>
+          <Field label="Copies">
+            <input className="field" inputMode="numeric" autoComplete="off" value={f.copies} onChange={(e) => set({ copies: e.target.value.replace(/\D/g, '').slice(0, 3) })} />
           </Field>
         </div>
         <div className="flex flex-wrap items-center gap-3">

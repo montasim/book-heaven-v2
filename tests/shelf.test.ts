@@ -6,7 +6,7 @@ import { view } from '#/lib/view.ts'
 const TODAY = 20800
 const file = (can: boolean) => ({ id: 1, can, open: can, size: 1, mime: '', seconds: null, chapters: [], narrator: '', lang: '', at: null })
 const book = (id: number, more: Partial<Book> = {}): Book => ({
-  id, title: `Book ${id}`, author: `Ann Writer${id}`, genre: GENRES[id % 7], pages: 300, about: '', series: '', part: null, cover: null, skin: null, paper: true, ebook: null, audio: null,
+  id, title: `Book ${id}`, author: `Ann Writer${id}`, genre: GENRES[id % 7], pages: 300, about: '', series: '', part: null, cover: null, skin: null, paper: true, copies: 1, ebook: null, audio: null,
   own: { price: id * 100, kind: 'online', shop: '', date: TODAY - id, mark: 'read', hidden: false, isbn: null }, ...more,
 })
 const loan = (id: number, due: number | null): Loan => ({ id, book: id, due, who: 1, out: TODAY - 5, back: null })

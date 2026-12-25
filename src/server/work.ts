@@ -51,7 +51,7 @@ const seriesFor = (b: { series: string; part: number | null }) => (bare(b.series
 
 export const addBook = (userId: string, b: In<typeof I.bookIn>) => change(userId, async (c) => {
   if (day(b.date) > today()) throw new Oops('That day is still to come')
-  const row = { ...seriesFor(b), title: b.title, author: b.author || 'Unknown author', genre: b.genre, pages: b.pages, isbn: b.isbn, price: b.price, shopKind: b.kind, shop: b.shop || { online: 'Online', page: 'Facebook', store: 'Bookshop' }[b.kind], boughtOn: b.date }
+  const row = { ...seriesFor(b), title: b.title, author: b.author || 'Unknown author', genre: b.genre, pages: b.pages, isbn: b.isbn, price: b.price, shopKind: b.kind, shop: b.shop || { online: 'Online', page: 'Facebook', store: 'Bookshop' }[b.kind], boughtOn: b.date, copies: b.copies }
   if (b.id) {
     await c.set('book', b.id, row)
     return 'Saved'
@@ -120,6 +120,7 @@ export const lend = (userId: string, l: In<typeof I.lendIn>) => change(userId, a
   const now = today()
   if (day(l.due) <= now) throw new Oops('The return day must be after today')
   if (!b.paper) throw new Oops('There is no paper book to lend')
+  /* shortcut: one loan at a time, also with more copies; to lend two, count open loans against b.copies and drop the index loan_one_open */
   if (await openLoan(c, b.id)) throw new Oops(`${b.title} is lent already`)
   const p = l.who != null ? await personBy(c, l.who) : ((await byEmail(c, l.email!)) ?? (await addPerson(c, l.name, l.email!)))
   await settleJoin(c, p.email)

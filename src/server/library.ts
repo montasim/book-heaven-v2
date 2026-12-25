@@ -104,7 +104,7 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
   return {
     ...base,
     books: seen.map((b) => ({
-      id: b.id, title: b.title, author: b.author, genre: b.genre, pages: b.pages, about: b.about, series: b.series, part: b.part, skin: b.skin, cover: coverUrl(b.cover), paper: b.paper,
+      id: b.id, title: b.title, author: b.author, genre: b.genre, pages: b.pages, about: b.about, series: b.series, part: b.part, skin: b.skin, cover: coverUrl(b.cover), paper: b.paper, copies: b.copies,
       ebook: fileOf(b.id, 'ebook', b.hidden),
       audio: fileOf(b.id, 'audio', b.hidden),
       ...(own ? { own: { price: b.price, kind: b.shopKind, shop: b.shop, date: day(b.boughtOn), mark: b.mark, hidden: b.hidden, isbn: b.isbn } } : {}),
