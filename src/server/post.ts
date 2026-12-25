@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { and, asc, eq, isNull, like, lt, lte, sql } from 'drizzle-orm'
 import { Resend } from 'resend'
+import logo from '../../public/icon-192.png?inline'
 import { db } from '#/db/index.ts'
 import { loan, outbox } from '#/db/schema.ts'
 import { iso, todayIn } from '#/lib/dates.ts'
@@ -12,6 +13,12 @@ import { env } from './env.ts'
 export type Mail = { subject: string; html: string; text: string }
 
 const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null
+
+/** The logo travels inside the email: mail programs cannot fetch it from a site on your own computer, and many block pictures from the web. */
+export const withLogo = (html: string) => ({
+  html: html.replace(/src="[^"]*\/icon-192\.png"/g, 'src="cid:logo"'),
+  attachments: [{ filename: 'logo.png', content: logo.slice(logo.indexOf(',') + 1), contentType: 'image/png', contentId: 'logo' }],
+})
 
 /** Sends now, through Resend. Without a key it saves the email in .data/mail. */
 export async function deliver(m: Mail & { to: string }, once?: string) {
@@ -24,7 +31,7 @@ export async function deliver(m: Mail & { to: string }, once?: string) {
     console.info(`Email saved: ${join(dir, name)}.html`)
     return
   }
-  const { error } = await resend.emails.send({ from: env.EMAIL_FROM, to: m.to, subject: m.subject, html: m.html, text: m.text }, once ? { idempotencyKey: once } : undefined)
+  const { error } = await resend.emails.send({ from: env.EMAIL_FROM, to: m.to, subject: m.subject, ...withLogo(m.html), text: m.text }, once ? { idempotencyKey: once } : undefined)
   if (error) throw new Error(`Resend: ${error.message}`)
 }
 

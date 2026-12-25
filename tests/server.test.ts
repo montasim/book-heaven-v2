@@ -7,7 +7,8 @@ import { findBios } from '#/server/bio.ts'
 import { takeBack } from '#/server/change.ts'
 import { remind, runJobs } from '#/server/jobs.ts'
 import { aboutAuthor, aboutSeries, library, today } from '#/server/library.ts'
-import { sendWaiting } from '#/server/post.ts'
+import { codeMail } from '#/server/mails.ts'
+import { sendWaiting, withLogo } from '#/server/post.ts'
 import { local, store } from '#/server/store.ts'
 import type { Viewer } from '#/server/viewer.ts'
 import * as work from '#/server/work.ts'
@@ -353,4 +354,11 @@ test('authors: looked up once, the words of the owner win, and a hidden book giv
   await db.delete(s.author)
   await findBios(async () => { throw new Error('offline') })
   expect(await db.select().from(s.author)).toEqual([])
+})
+
+test('an email carries its own logo', () => {
+  const { html, attachments } = withLogo(codeMail('123456').html)
+  expect(html).toContain('src="cid:logo"')
+  expect(html).not.toContain('icon-192.png')
+  expect(Buffer.from(attachments[0].content, 'base64').subarray(1, 4).toString()).toBe('PNG')
 })

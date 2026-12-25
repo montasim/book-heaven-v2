@@ -54,9 +54,11 @@ export function Shelf() {
   const { lib, v } = useApp()
   const { spines, plates } = rack(v.items)
   const hung = hang(spines, lib.today)
+  /* nothing is out: the shelf takes the room */
+  const alone = !hung.length && !!v.items.length
   const item = cx('group animate-[rise_.6s_.35s_var(--soften)_backwards] [--from:-26px] grid flex-none justify-items-center gap-[7px] text-center text-[13px] leading-tight max-tab:grid-cols-[minmax(0,1fr)] tab:absolute tab:top-[calc(var(--t)*var(--y))] tab:left-[var(--x)] tab:w-auto tab:-translate-x-1/2 tab:text-[14px]', v.own ? 'w-[68px]' : 'w-24')
   return (
-    <div className="pt-5 [--t:.92px] tab:flex tab:flex-1 tab:flex-col tab:justify-center tab:pt-2 tab:[--t:clamp(.86px,.112vh,1.3px)]">
+    <div className={cx('pt-5 [--t:.92px] tab:flex tab:flex-1 tab:flex-col tab:justify-center tab:pt-2', alone ? 'pb-6 tab:[--t:clamp(1px,.165vh,2px)]' : 'tab:[--t:clamp(.86px,.112vh,1.3px)]')}>
       <div className="no-bar max-tab:-mx-4 max-tab:overflow-x-auto max-tab:px-4">
         <div className="relative h-[calc(var(--t)*232)] max-tab:mr-4 max-tab:w-[1500px]">
           {spines.map((s) => (
@@ -71,7 +73,7 @@ export function Shelf() {
           ))}
         </div>
       </div>
-      <div className="no-bar relative tab:h-[calc(var(--t)*214)] max-tab:mt-3 max-tab:mb-1 max-tab:flex max-tab:justify-between max-tab:gap-1 max-tab:-mx-4 max-tab:overflow-x-auto max-tab:px-4 max-tab:pt-1.5 max-tab:pb-1">
+      {!alone && <div className="no-bar relative tab:h-[calc(var(--t)*214)] max-tab:mt-3 max-tab:mb-1 max-tab:flex max-tab:justify-between max-tab:gap-1 max-tab:-mx-4 max-tab:overflow-x-auto max-tab:px-4 max-tab:pt-1.5 max-tab:pb-1">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--t)*160)] w-full animate-[arrive_.8s_.4s_backwards] overflow-visible fill-none max-tab:hidden">
           {hung.map(({ b, from, x, y }) => (
             <path key={b.id} d={`M${from} 0C${from} ${y * 0.47} ${x} ${y * 0.156} ${x} ${y / 1.6}`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" className={b.late ? 'stroke-hot' : 'stroke-edge'} />
@@ -106,11 +108,11 @@ export function Shelf() {
         })}
         {!hung.length && (
           <div className="title-2 grid w-full justify-items-center gap-1 pt-3 text-center">
-            <Scene name={v.items.length ? 'home' : 'first'} className="h-[max(130px,calc(var(--t)*160))]" />
-            <p>{v.items.length ? 'Every book is home' : 'No books yet'}</p>
+            <Scene name="first" className="h-[max(130px,calc(var(--t)*160))]" />
+            <p>No books yet</p>
           </div>
         )}
-      </div>
+      </div>}
     </div>
   )
 }
