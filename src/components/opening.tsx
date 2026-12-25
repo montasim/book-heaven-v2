@@ -16,7 +16,7 @@ export function Opening({ item, done }: { item: Item; done?: number }) {
   }, [])
   const from = { animationDelay: `${Math.round(-ran)}ms` }
   return (
-    <div role="status" className="absolute inset-0 grid place-content-center place-items-center gap-9 animate-[arrive_.4s_both]" style={from}>
+    <div role="status" data-opening className="absolute inset-0 grid place-content-center place-items-center gap-9 animate-[arrive_.4s_both]" style={from}>
       <span className="sr-only">Opening</span>
       <div aria-hidden="true" className="aspect-2/3 w-[118px] [perspective:1100px] tab:w-[150px]">
         {/* open it needs the double room, so it moves over by half a book */}
@@ -40,7 +40,7 @@ export function Opening({ item, done }: { item: Item; done?: number }) {
 }
 
 /** A page with a few lines on it. */
-const Sheet = ({ className, style }: { className: string; style?: React.CSSProperties }) => (
+export const Sheet = ({ className, style }: { className: string; style?: React.CSSProperties }) => (
   <span className={`absolute rounded-[2px_5px_5px_2px] bg-card dark:bg-[#dfe4f7] shadow-[0_0_0_.5px_rgb(var(--sh)/.16)] ${className}`} style={style}>
     <span className="absolute inset-x-[16%] top-[14%] h-[62%] bg-[repeating-linear-gradient(var(--bar)_0_3px,transparent_3px_12px)] opacity-70 dark:opacity-35" />
   </span>

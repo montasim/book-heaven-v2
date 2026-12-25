@@ -14,6 +14,7 @@ export function CloseLink(props: Pick<LinkProps, 'to' | 'params' | 'search'>) {
   return (
     <Link
       {...props}
+      data-close
       replace
       activeOptions={{ exact: true, includeSearch: false }}
       aria-label="Close"

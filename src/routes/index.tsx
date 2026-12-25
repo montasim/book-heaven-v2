@@ -36,10 +36,11 @@ function Big({ n, children, hot }: { n: string | number; children: string; hot?:
   )
 }
 
-/** Up to four covers in a hand: the first (or last) book of these subjects. */
+/** Up to four covers in a hand: the first (or last) book of these subjects, and others when that is fewer than three. */
 function Fan({ books, subjects, newest, className }: { books: Item[]; subjects: number[]; newest?: boolean; className?: string }) {
   const sorted = [...books].sort((a, b) => (newest ? b.id - a.id : a.id - b.id))
-  const hand = subjects.flatMap((g) => sorted.find((b) => b.genre === GENRES[g]) ?? [])
+  const picks = subjects.flatMap((g) => sorted.find((b) => b.genre === GENRES[g]) ?? [])
+  const hand = [...new Set([...picks, ...sorted])].slice(0, Math.max(3, picks.length))
   return (
     <span aria-hidden="true" className={cx('absolute right-7 bottom-0 h-24 w-[70px] tab:relative tab:right-auto tab:h-auto tab:w-[34%] tab:max-w-[220px] tab:self-stretch lap:w-[46%]', className)}>
       {hand.map((b, i) => (
@@ -110,11 +111,11 @@ function OwnerTiles() {
 function GuestTiles() {
   const { v } = useApp()
   const audio = v.items.filter((b) => b.audio).length
-  const ebooks = v.items.filter((b) => b.ebook).length
+  const ebooks = v.items.filter((b) => b.ebook)
   return (
     <>
       <div className="mt-1.5 grid grid-cols-2 items-center gap-3.5 tab:mt-0 tab:flex tab:gap-[clamp(20px,3.4vw,48px)]">
-        <Link to="/books" search={{ show: 'here' }} className={cx(tile, 'tab:flex-1 lap:px-[34px]', !ebooks && 'max-tab:col-span-full')}>
+        <Link to="/books" search={{ show: 'here' }} className={cx(tile, 'tab:flex-1 lap:px-[34px]', !ebooks.length && 'max-tab:col-span-full')}>
           <Big n={v.here.length}>to borrow</Big>
           <Fan books={v.here} subjects={[0, 3, 4, 6]} newest />
         </Link>
@@ -126,14 +127,9 @@ function GuestTiles() {
             <span className="tab:mb-1 tab:block tab:text-[40px] tab:leading-none tab:font-light tab:tracking-[-.04em]">{audio}</span> <span className="font-normal text-soft">{audio === 1 ? 'audiobook' : 'audiobooks'}</span>
           </span>
         </Link>}
-        {ebooks > 0 && <Link to="/books" search={{ kind: 'ebook' }} className={cx(tile, 'tab:flex-1 lap:px-[34px]')}>
-          <Big n={ebooks}>{ebooks === 1 ? 'ebook' : 'ebooks'}</Big>
-          <span aria-hidden="true" className="absolute right-3.5 -bottom-[34px] grid h-[104px] w-[84px] rotate-7 content-start gap-1.5 rounded-[14px] bg-card px-3 py-[13px] shadow-[0_0_0_1px_rgb(var(--sh)/.12),0_24px_44px_-16px_rgb(var(--sh)/.45)] lap:right-[26px] lap:-bottom-[26px] lap:h-[190px] lap:w-[150px] lap:gap-[9px] lap:px-[18px] lap:py-5">
-            <i className="mb-1.5 h-2 w-[46%] rounded-xs bg-acc" />
-            {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-              <i key={i} className="h-[3px] rounded-xs bg-bar nth-5:w-[62%] lap:h-1" />
-            ))}
-          </span>
+        {ebooks.length > 0 && <Link to="/books" search={{ kind: 'ebook' }} className={cx(tile, 'tab:flex-1 lap:px-[34px]')}>
+          <Big n={ebooks.length}>{ebooks.length === 1 ? 'ebook' : 'ebooks'}</Big>
+          <Fan books={ebooks} subjects={[0, 3, 4, 6]} />
         </Link>}
       </div>
       <div className="flex justify-center gap-[22px] pt-1.5 text-[14px] text-soft underline decoration-edge underline-offset-3">

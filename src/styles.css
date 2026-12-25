@@ -728,9 +728,8 @@
     animation: arrive 0.2s 0.15s backwards, glowing 1s ease-in-out infinite;
   }
 }
-/* the cover that was pressed grows into the one of the next screen */
-[data-cover],
-[data-fly] {
+/* the large cover of one screen becomes that of the next */
+[data-cover] {
   view-transition-name: cover;
 }
 /* only the cover flies. The rest of the page takes no part, as the browser would ignore every tap on it until the end */

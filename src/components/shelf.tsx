@@ -4,6 +4,7 @@ import { first } from '#/lib/art.ts'
 import { type Spine, hang, rack } from '#/lib/shelf.ts'
 import { backOn, describe, left } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
+import { SPINE } from './pulled.tsx'
 import { Scene } from './scene.tsx'
 import { Face, cx } from './ui.tsx'
 
@@ -18,6 +19,8 @@ function Book({ b, x, w, today }: Spine & { today: number }) {
       aria-label={describe(b, today)}
       /* a hundred stops would be too many for the keyboard: the subjects below lead to the same books */
       tabIndex={-1}
+      /* a click takes it from the shelf (see app.tsx); one that is lent is not here */
+      data-spine={b.loan ? undefined : ''}
       onClick={(e) => {
         /* too thin for a finger: opens the subject */
         if (!matchMedia('(max-width: 760px)').matches) return
@@ -28,7 +31,7 @@ function Book({ b, x, w, today }: Spine & { today: number }) {
         'group absolute bottom-0 animate-[rise_.5s_var(--soften)_backwards] [--from:46px] rounded-[3px_3px_1px_1px] transition-transform duration-[220ms] ease-out hover:z-4 hover:-translate-y-3.5',
         b.loan
           ? cx('border-[1.5px] border-b-0 border-dashed bg-[color-mix(in_srgb,var(--card)_70%,transparent)]', b.late ? 'border-hot' : 'border-edge')
-          : 'bg-[var(--c)] bg-[linear-gradient(90deg,rgb(255_255_255/.28),rgb(255_255_255/0)_30%,rgb(0_0_0/0)_62%,rgb(20_25_50/.15))] before:absolute before:inset-x-0 before:top-[11%] before:h-0.5 before:bg-current before:opacity-[.32] before:shadow-[0_5px_0_currentColor] dark:bg-[var(--cd)] dark:shadow-[inset_0_0_0_1px_#ffffff2e]',
+          : SPINE,
         !b.paper && !b.loan && 'opacity-[.62] shadow-[inset_0_0_0_1.5px_rgb(255_255_255/.55)]',
       )}
       style={{ animationDelay: `${Math.round(x * 5)}ms`, left: `${x}%`, width: `${w}%`, height: `calc(var(--t) * ${b.look.h})`, color: b.look.a, '--c': b.look.c, '--cd': b.look.cDark } as CSSProperties}

@@ -33,7 +33,7 @@ export const Route = createFileRoute('/books/')({
 })
 
 function Screen() {
-  const { lib, v } = useApp()
+  const { lib, v, openBook } = useApp()
   const at = Route.useSearch()
   const navigate = useNavigate()
   const set = (more: Partial<typeof at>) => void navigate({ to: '/books', search: { ...at, ...more }, replace: true })
@@ -72,7 +72,7 @@ function Screen() {
           item="gap-2! max-tab:px-3! desk:px-3! [&_svg]:size-[19px] desk:[&_svg]:hidden"
           onPick={(k) => set({ kind: at.kind === k ? undefined : k })}
         />
-        {!v.own && v.here.length > 0 && <Pill icon="shuffle" label="Surprise me" onClick={() => void navigate({ to: '/books/$id', params: { id: String(v.here[Math.floor(Math.random() * v.here.length)].id) } })} />}
+        {!v.own && v.here.length > 0 && <Pill icon="shuffle" label="Surprise me" onClick={(e) => openBook(v.here[Math.floor(Math.random() * v.here.length)], e.currentTarget)} />}
         {series.length > 0 && (
           <select aria-label="Series" value={one?.name ?? ''} onChange={(e) => set({ series: e.target.value || undefined })} className="pick max-w-[min(260px,100%)] bg-fill">
             <option value="">Every series</option>

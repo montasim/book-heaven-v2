@@ -2,7 +2,8 @@ import { getRouteApi, useNavigate, useRouter, useRouterState } from '@tanstack/r
 import { type ReactNode, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { undo as undoAction } from '#/lib/actions.ts'
 import type { FileKind, Library, Role, Want } from '#/lib/types.ts'
-import { type View, view } from '#/lib/view.ts'
+import { type Item, type View, view } from '#/lib/view.ts'
+import { type Pull, Pulled, pulledBy, still } from './pulled.tsx'
 import { AccountSheet } from './sheets/account.tsx'
 import { InviteSheet } from './sheets/invite.tsx'
 import { LendSheet } from './sheets/lend.tsx'
@@ -28,6 +29,8 @@ type App = {
   run: (change: Promise<Result>, /** offered again when no answer came */ undo?: string | null) => Promise<boolean>
   say: (text: string) => void
   open: (sheet: SheetName) => void
+  /** Opens a book from a button; a link does it by itself. */
+  openBook: (b: Item, from: HTMLElement) => void
   /** Closes the sheet. */
   close: () => void
   /** Goes to the sign-in page and comes back asking for this. The owner looking at the public page goes back to their own side. */
@@ -51,6 +54,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<{ text: string; undo: string | null } | null>(null)
   const [undoing, setUndoing] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  /** the book that is being opened */
+  const [pulled, setPulled] = useState<Pull | null>(null)
 
   const show = (text: string, undo: string | null = null) => {
     clearTimeout(timer.current)
@@ -68,17 +73,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [toast])
 
   useEffect(() => setSheet(null), [path])
-  /* the cover that is pressed becomes the large one of the next screen (see `cover` in styles.css) */
+  /* whatever leads to a book opens it (see pulled.tsx) */
   useEffect(() => {
-    const fly = (e: MouseEvent) => {
+    const pullIt = (e: MouseEvent) => {
       const at = (e.target as Element).closest?.('a[href^="/books/"]')
-      if (!at || e.button || e.metaKey || e.ctrlKey || e.shiftKey || document.querySelector('[data-cover]')) return
-      document.querySelector('[data-fly]')?.removeAttribute('data-fly')
-      at.querySelector('.cover')?.setAttribute('data-fly', '')
+      if (!at || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return
+      const pull = pulledBy(at as HTMLAnchorElement)
+      const b = pull && v.byId.get(pull.id)
+      if (b) {
+        /* the link itself stays out of it: the book goes there when it is open */
+        e.preventDefault()
+        setPulled((now) => now ?? { ...pull, b })
+      }
     }
-    document.addEventListener('click', fly, true)
-    return () => document.removeEventListener('click', fly, true)
-  }, [])
+    document.addEventListener('click', pullIt, true)
+    return () => document.removeEventListener('click', pullIt, true)
+  }, [v])
   /* a new screen: move the keyboard there, unless someone is typing a search */
   useEffect(
     () =>
@@ -106,6 +116,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     say: show,
     open: setSheet,
+    openBook: (b, from) => (still() ? void navigate({ to: '/books/$id', params: { id: String(b.id) } }) : setPulled((now) => now ?? { b, from })),
     close: () => setSheet(null),
     signIn: (book, want) => void (lib.peek ? navigate({ to: '/', search: { peek: undefined } }) : navigate({ to: '/signin', search: { book, want } })),
   }
@@ -113,6 +124,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx value={app}>
       {children}
+      {pulled && <Pulled {...pulled} onDone={() => setPulled(null)} />}
       {going && (
         <div role="status" className="fixed inset-x-0 top-0 z-50 h-[3px] animate-[arrive_.3s_.3s_backwards] overflow-hidden">
           <span className="sr-only">Loading</span>
