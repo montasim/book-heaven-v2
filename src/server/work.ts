@@ -409,9 +409,12 @@ export async function fileForViewer(v: Viewer, id: number) {
   return mayOpen(v, (await settings()).publicOn, row.hidden, row.f.open, who.map((a) => a.personId)) ? row.f : null
 }
 
-export async function savePlace(v: Viewer, file: number, at: number) {
-  if (!v.user || !(await fileForViewer(v, file))) return
+/** Also moves the owner's own mark on: started is reading, the end is read. A book that was read stays read. */
+export async function savePlace(v: Viewer, file: number, at: number, done = false) {
+  const f = v.user && (await fileForViewer(v, file))
+  if (!v.user || !f) return
   await db.insert(s.place).values({ userId: v.user.id, fileId: file, at }).onConflictDoUpdate({ target: [s.place.userId, s.place.fileId], set: { at, updatedAt: new Date().toISOString() } })
+  if (v.role === 'owner' && (at || done)) await db.update(s.book).set({ mark: done ? 'read' : 'reading' }).where(and(eq(s.book.id, f.bookId), inArray(s.book.mark, done ? ['unread', 'reading'] : ['unread'])))
 }
 
 /* ── settings ── */

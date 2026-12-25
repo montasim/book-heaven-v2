@@ -1,6 +1,6 @@
 import { Link, useRouter, useRouterState } from '@tanstack/react-router'
 import { type ReactNode, createContext, useContext, useEffect, useRef, useState } from 'react'
-import { keepPlace, placeOf } from '#/lib/place.ts'
+import { catchUp, keepPlace, notePlace, placeOf } from '#/lib/place.ts'
 import type { Item } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
 import { Cover, Pill } from './ui.tsx'
@@ -54,7 +54,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const t = now()
     const moved = t !== saved.current
     saved.current = t
-    if (moved) await keepPlace(lib, track.file, t)
+    /* the last seconds are only thanks */
+    if (moved) await keepPlace(lib, track.file, t, track.len > 0 && track.len - t <= Math.min(30, track.len / 50))
     if (fresh && t) await router.invalidate()
   }
   const play = () => {
@@ -67,7 +68,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     load(book) {
       const f = book.audio!
       if (track?.file === f.id) return
-      if (track?.on) void save()
+      if (track) void save()
       start.current = saved.current = placeOf(lib, f)
       again.current = false
       const a = el.current!
@@ -115,8 +116,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setTrack(null)
   }
   /* what listeners made earlier should call */
-  const latest = useRef({ p, save })
-  useEffect(() => void (latest.current = { p, save }))
+  const latest = useRef({ p, save, lib })
+  useEffect(() => void (latest.current = { p, save, lib }))
+
 
   /* the book is gone, or is no longer for this person, or somebody else is looking now */
   const item = track ? v.byId.get(track.book) : undefined
@@ -129,10 +131,33 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [lost, who])
 
   useEffect(() => {
-    const hide = () => document.hidden && void latest.current.save(false)
-    document.addEventListener('visibilitychange', hide)
-    return () => document.removeEventListener('visibilitychange', hide)
+    let left = 0
+    const retry = () => catchUp(latest.current.lib)
+    const look = async () => {
+      if (document.hidden) {
+        left = Date.now()
+        return void latest.current.save(false)
+      }
+      await retry()
+      /* back after a while: another device may have gone on */
+      if (left && Date.now() - left > 60_000) void router.invalidate()
+    }
+    document.addEventListener('visibilitychange', look)
+    window.addEventListener('online', retry)
+    return () => {
+      document.removeEventListener('visibilitychange', look)
+      window.removeEventListener('online', retry)
+    }
   }, [])
+  /* it did: a player that stands still goes there too */
+  const at = item?.audio?.at
+  useEffect(() => {
+    if (!track || track.on || !item?.audio || Math.abs(now() - saved.current) > 1) return
+    const t = placeOf(lib, item.audio)
+    if (Math.abs(t - saved.current) <= 1) return
+    p.seek(t)
+    saved.current = t
+  }, [at])
   /* no player on the sign-in page, so no sound either */
   useEffect(() => {
     if (path === '/signin') latest.current.p.pause()
@@ -166,7 +191,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     tick.current = Date.now()
     const sleep = Math.max(0, track.sleep - passed)
     if (track.sleep && !sleep) p.pause()
-    if (Math.abs(t - saved.current) >= 15) void save(false)
+    notePlace(lib, track.file, t)
+    if (Math.abs(t - saved.current) >= 15) void save(item?.own?.mark === 'unread')
     patch({ pos: t, sleep })
   }
   const onError = () => {

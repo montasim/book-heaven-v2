@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { memo } from 'react'
+import { furthest, progress } from '#/lib/progress.ts'
 import { type Item, KINDS, KIND_ICON, backOn, describe } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
 import { Cover, Face, Icon, cx } from './ui.tsx'
@@ -18,18 +19,27 @@ export function Wall({ books, parts, className }: { books: Item[]; /** with the 
 
 /* memo: while someone types, the books that stay are not drawn again */
 const OnWall = memo(function OnWall({ b, parts, own, today }: { b: Item; parts?: boolean; own: boolean; today: number }) {
+  const done = furthest(b)
+  /* one number for a book: small covers have no room for two */
+  const said = done && KINDS.find((k) => progress(b, k) === done)
   const book = (
-    <Link to="/books/$id" params={{ id: String(b.id) }} aria-label={describe(b, today)} className="relative self-start transition-transform duration-[250ms] [&_b]:line-clamp-3! [&_small]:block! ease-out hover:-translate-y-[7px]">
+    <Link to="/books/$id" params={{ id: String(b.id) }} aria-label={describe(b, today) + (done ? `, ${done}% done` : '')} className="relative self-start transition-transform duration-[250ms] [&_b]:line-clamp-3! [&_small]:block! ease-out hover:-translate-y-[7px]">
       <Cover
         look={b.loan ? { ...b.look, c: 'var(--fill)', cDark: 'var(--fill)', t: 'var(--soft)', m: '', img: null } : b.look}
         title={b.title}
         author={b.author}
         className={b.loan ? 'shadow-none! outline-[1.5px] -outline-offset-[1.5px] outline-dashed outline-edge after:hidden' : undefined}
       />
+      {done && (
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 z-1 h-[5px] overflow-hidden rounded-b-[5px] bg-white/75">
+          <i className="block h-full bg-[#3d52d5]" style={{ width: `${done}%` }} />
+        </span>
+      )}
       <span aria-hidden="true" className={cx('absolute -right-[7px] z-2 flex gap-[3px]', b.loan ? '-top-[9px]' : '-bottom-[9px]')}>
         {KINDS.filter((k) => b[k]).map((k) => (
-          <span key={k} className={cx('lift relative grid size-[26px] place-items-center rounded-full bg-card tab:size-[30px]', b[k]!.can ? 'text-acc' : 'text-soft')}>
+          <span key={k} className={cx('lift relative flex h-[26px] min-w-[26px] items-center justify-center gap-1 rounded-full bg-card tab:h-[30px] tab:min-w-[30px]', k === said && 'px-2', b[k]!.can ? 'text-acc' : 'text-soft')}>
             <Icon name={KIND_ICON[k]} className="size-3.5 tab:size-4" />
+            {k === said && <span className="text-[12px] font-medium text-ink tabular-nums tab:text-[13px]">{done}%</span>}
             {!b[k]!.can && (
               <span className="absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full bg-soft text-card">
                 <Icon name="lock" className="size-2.5 stroke-[2.6]" />

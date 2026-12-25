@@ -362,3 +362,20 @@ test('an email carries its own logo', () => {
   expect(html).not.toContain('icon-192.png')
   expect(Buffer.from(attachments[0].content, 'base64').subarray(1, 4).toString()).toBe('PNG')
 })
+
+test('reading and listening move the owner’s mark on, and nobody else’s do', async () => {
+  const id = await addFile(dune, { open: true })
+  await db.insert(s.user).values([{ id: 'o', name: 'O', email: 'owner@example.com', emailVerified: true }, { id: 'um', name: 'Maya', email: 'maya@example.com', emailVerified: true }])
+  const mark = async () => (await db.select().from(s.book).where(eq(s.book.id, dune)))[0].mark
+  await work.savePlace({ ...as(maya), user: { id: 'um', email: 'maya@example.com', name: '' } }, id, 50, true)
+  await work.savePlace(owner, id, 0)
+  expect(await mark()).toBe('unread')
+  await work.savePlace(owner, id, 50)
+  expect(await mark()).toBe('reading')
+  await work.savePlace(owner, id, 900, true)
+  expect(await mark()).toBe('read')
+  /* listening to a part again does not undo it */
+  await work.savePlace(owner, id, 60)
+  expect(await mark()).toBe('read')
+  expect((await db.select().from(s.book).where(eq(s.book.id, secret)))[0].mark).toBe('unread')
+})

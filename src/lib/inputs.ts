@@ -48,7 +48,7 @@ export const askIn = z.object({ book: id, kind: want })
 export const moreIn = z.object({ loan: id, until: date, note: line(140) })
 export const enterIn = z.object({ book: id.optional(), want: want.optional() })
 export const joinIn = z.object({ name: line(80).min(1), book: id.optional(), want: want.optional() })
-export const placeIn = z.object({ file: id, at: z.number().min(0).max(1_000_000) })
+export const placeIn = z.object({ file: id, at: z.number().min(0).max(1_000_000), done: z.boolean().default(false) })
 
 export const uploadIn = z.object({ kind, name: line(300).min(1), size: z.number().int().positive() })
 const rules = { open: z.boolean(), who: z.array(id).max(500), rightsOk: z.boolean() }

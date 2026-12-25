@@ -6,6 +6,7 @@ import { cancelAsk } from '#/lib/actions.ts'
 import { month, parts, reminderDay, short } from '#/lib/dates.ts'
 import type { IconName } from '#/lib/icons.ts'
 import type { Day, Loan } from '#/lib/types.ts'
+import { progress } from '#/lib/progress.ts'
 import { type Item, KINDS, KIND_ICON, KIND_WORD, backOn, left, myAsk } from '#/lib/view.ts'
 import { titled } from '#/lib/title.ts'
 
@@ -33,9 +34,8 @@ function Mine() {
       KINDS.flatMap((kind) => {
         const f = b[kind]
         if (!f?.can || (!f.at && f.open)) return []
-        const all = kind === 'ebook' ? 1 : f.seconds
-        const part = (f.at ?? 0) / (all || Infinity)
-        return [{ b, kind, part, note: !f.at ? 'New' : all ? `${Math.min(100, Math.max(1, Math.round(100 * part)))}%` : 'Continue' }]
+        const part = progress(b, kind)
+        return [{ b, kind, part: part ?? 0, note: !f.at ? 'New' : part ? `${part}%` : 'Continue' }]
       }),
     )
     .sort((a, b) => b.part - a.part)

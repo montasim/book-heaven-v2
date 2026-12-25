@@ -13,7 +13,10 @@ export type Reader = {
   item: Item
   /** the place in the whole book, 0 to 1 */
   at: number
-  go: (at: number) => void
+  /** `jump`: by a link, which is not reading up to there */
+  go: (at: number, jump?: boolean) => void
+  /** told whether the last page is open */
+  atEnd: (yes: boolean) => void
   /** of the letters, in pixels */
   size: number
   setSize: (px: number) => void
@@ -47,6 +50,7 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
   const tone = dark ? { tip: 'White page', icon: 'sun' as const } : warm ? { tip: 'Dark page', icon: 'moon' as const } : { tip: 'Warm page', icon: 'sun' as const }
   const prev = () => turn && !turn.first && turn.prev()
   const next = () => turn && !turn.last && turn.next()
+  useEffect(() => r.atEnd(!!turn?.last))
 
   const keys = useRef((_: KeyboardEvent) => {})
   useEffect(() => {

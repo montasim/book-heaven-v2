@@ -64,7 +64,7 @@ function Text({ r, epub }: { r: Reader; epub: Epub }) {
   }
   const show = (el: Element, all = cols) => {
     const c = colOf(el)
-    if (all !== cols || c < left || c >= left + per) go(atPage(c, all))
+    if (all !== cols || c < left || c >= left + per) go(atPage(c, all), true)
   }
   const find = (id: string) => box.current!.querySelector(`[id="${CSS.escape(ID + id)}"],[name="${CSS.escape(ID + id)}"]`)
 
@@ -136,7 +136,7 @@ function Text({ r, epub }: { r: Reader; epub: Epub }) {
               if (el) return show(el)
               if (!there) return
               if (there !== s) target.current = to.id
-              go(there.from)
+              go(there.from, true)
             }}
           />
         </div>

@@ -12,6 +12,7 @@ import { cash } from '#/lib/money.ts'
 import { needsOwner } from '#/lib/spending.ts'
 import { sendCover } from '#/lib/upload.ts'
 import type { FileKind, Mark } from '#/lib/types.ts'
+import { progress } from '#/lib/progress.ts'
 import { KIND_ICON, KIND_WORD, KINDS, MARK_WORD, SHOP_WORD, type Item, backOn, myAsk, whoCan } from '#/lib/view.ts'
 import { NOBODY, sameSeries } from '#/lib/series.ts'
 import { bookTitled } from '#/lib/title.ts'
@@ -61,7 +62,7 @@ function Screen() {
           </p>
         </div>
         {b.with && <Held b={b} />}
-        {v.own ? <Owner b={b} /> : <Ways b={b} />}
+        {v.own ? <Owner key={`own-${b.id}`} b={b} /> : <Ways b={b} />}
         {b.about && <About key={b.id} text={b.about} />}
       </One>
     </Page>
@@ -216,12 +217,25 @@ const Fact = ({ picture, what, word }: { picture: ReactNode; what: ReactNode; wo
 )
 
 /** One line per way to have the book: paper, ebook, audiobook. */
-const Way = ({ icon, off, name, say, hot, children }: { icon: IconName; off: boolean; name: string; say: string; hot?: boolean; children: ReactNode }) => (
+const Way = ({ icon, off, name, say, hot, done, children }: { icon: IconName; off: boolean; name: string; say: string; hot?: boolean; /** percent */ done?: number | null; children: ReactNode }) => (
   <div className="flex min-h-[74px] items-center gap-3 border-t border-line last:border-b max-[360px]:gap-2 tab:gap-3.5">
-    <Bead icon={icon} off={off} />
+    <span className="relative flex-none">
+      <Bead icon={icon} off={off} />
+      {done && (
+        <svg viewBox="0 0 46 46" aria-hidden="true" className="absolute inset-0 size-full -rotate-90 fill-none stroke-[2.5] [stroke-linecap:round]">
+          <circle cx="23" cy="23" r="21.75" className="stroke-bar" />
+          <circle cx="23" cy="23" r="21.75" pathLength="100" className="stroke-acc" strokeDasharray={`${done} 100`} />
+        </svg>
+      )}
+    </span>
     <div className="min-w-0 flex-1">
-      <b className="block text-[17px] font-medium tracking-[-.015em]">{name}</b>
-      <small className={cx('block text-sm', hot ? 'text-hot' : 'text-soft')}>{say}</small>
+      <b className="block text-[17px] font-medium tracking-[-.015em]">
+        {name}
+        {done && <span className="ml-2 font-normal text-acc tabular-nums max-tab:hidden">{done}%</span>}
+      </b>
+      {/* phones have room for one of the two */}
+      {done && <small className="block text-[15px] text-acc tabular-nums tab:hidden">{done}%</small>}
+      <small className={cx('block text-sm', hot ? 'text-hot' : 'text-soft', !!done && 'max-tab:hidden')}>{say}</small>
     </div>
     {children}
   </div>
@@ -235,6 +249,8 @@ function Owner({ b }: { b: Item }) {
   const id = String(b.id)
   const own = b.own!
   const [mark, setMark] = useOptimistic(own.mark)
+  /** one save at a time, and only the last click counts */
+  const line = useRef({ want: own.mark, end: Promise.resolve() })
   /* only the first thing to do is loud */
   const main = b.paper ? null : KINDS.find((kind) => b[kind])
   return (
@@ -251,7 +267,10 @@ function Owner({ b }: { b: Item }) {
         onPick={(mark) =>
           startTransition(async () => {
             setMark(mark)
-            await run(markBook({ data: { id: b.id, mark } }))
+            line.current.want = mark
+            await (line.current.end = line.current.end.then(async () => {
+              if (line.current.want === mark) await run(markBook({ data: { id: b.id, mark } }))
+            }))
           })
         }
         item="flex-1 tab:flex-none"
@@ -261,7 +280,7 @@ function Owner({ b }: { b: Item }) {
           const word = KIND_WORD[kind]
           const { faces, icon } = whoCan(b, kind, v.people)
           return (
-            <Way key={kind} icon={KIND_ICON[kind]} off={!b[kind]} name={word} say={!b[kind] ? 'No file yet' : own.hidden ? 'Hidden' : b[kind].open ? 'Open to everyone' : faces.map((p) => first(p.name)).join(', ') || 'Only you'}>
+            <Way key={kind} icon={KIND_ICON[kind]} off={!b[kind]} name={word} done={progress(b, kind)} say={!b[kind] ? 'No file yet' : own.hidden ? 'Hidden' : b[kind].open ? 'Open to everyone' : faces.map((p) => first(p.name)).join(', ') || 'Only you'}>
               {b[kind] ? (
                 <>
                   <span className="flex max-tab:hidden" aria-hidden="true">
@@ -364,7 +383,7 @@ function Ways({ b }: { b: Item }) {
         if (!f) return null
         if (f.can)
           return (
-            <Way key={kind} icon={KIND_ICON[kind]} off={false} name={KIND_WORD[kind]} say={f.open ? 'Open to everyone' : 'Shared with you'}>
+            <Way key={kind} icon={KIND_ICON[kind]} off={false} name={KIND_WORD[kind]} done={progress(b, kind)} say={f.open ? 'Open to everyone' : 'Shared with you'}>
               <PillLink look={look()} to={place[kind]} params={{ id }} className={wide}>
                 {verb(b, kind)}
               </PillLink>

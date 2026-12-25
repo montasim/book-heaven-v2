@@ -55,7 +55,7 @@ export const askToJoin = act().validator(I.joinIn).handler(async ({ data }) => {
   if (!v.user || v.role !== 'visitor') throw new Oops('Please sign in first')
   await work.join(v.user.email, data)
 })
-export const savePlace = act().validator(I.placeIn).handler(async ({ data }) => work.savePlace(await viewer(), data.file, data.at))
+export const savePlace = act().validator(I.placeIn).handler(async ({ data }) => work.savePlace(await viewer(), data.file, data.at, data.done))
 export const undo = act().validator(I.undoIn).handler(async ({ data }) => {
   const v = await viewer()
   if (!v.user) throw new Oops('Please sign in first')

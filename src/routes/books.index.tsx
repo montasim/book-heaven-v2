@@ -7,6 +7,7 @@ import { Cover, Empty, Page, Pill, PillLink, Seg } from '#/components/ui.tsx'
 import { first } from '#/lib/art.ts'
 import { long } from '#/lib/dates.ts'
 import { cash } from '#/lib/money.ts'
+import { furthest } from '#/lib/progress.ts'
 import { find, month } from '#/lib/shelf.ts'
 import { FORMATS, FORMAT_ICON, FORMAT_WORD, type Item, MARK_WORD } from '#/lib/view.ts'
 import { bare } from '#/lib/scan.ts'
@@ -152,7 +153,7 @@ const Row = memo(function Row({ b, cur }: { b: Item; cur: string }) {
         </Link>
       </th>
       <td className="max-lap:hidden">{b.genre}</td>
-      <td className={b.late ? 'text-hot' : undefined}>{b.with ? `With ${first(b.with.name)}` : MARK_WORD[mark]}</td>
+      <td className={b.late ? 'text-hot' : undefined}>{b.with ? `With ${first(b.with.name)}` : `${MARK_WORD[mark]}${mark === 'reading' && furthest(b) ? ` ${furthest(b)}%` : ''}`}</td>
       <td className="max-lap:hidden">{shop}</td>
       <td className="max-lap:hidden">{long(date)}</td>
       <td className="text-right tabular-nums">{price == null ? 'No price' : cash(price, cur)}</td>
