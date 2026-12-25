@@ -24,9 +24,11 @@ function Requests() {
   const { lib, v } = useApp()
   return (
     <Page warm={needsOwner(lib, v)}>
-      <Bar>
-        <Count n={v.asks.length}>waiting for you</Count>
-      </Bar>
+      {v.asks.length > 0 && (
+        <Bar>
+          <Count n={v.asks.length}>waiting for you</Count>
+        </Bar>
+      )}
       {v.asks.length ? (
         <div className="cascade mx-auto max-w-[1120px] pt-[22px] pb-10">
           {v.asks.map((a) => (
@@ -34,7 +36,10 @@ function Requests() {
           ))}
         </div>
       ) : (
-        <Empty scene="calm" title="Nobody is waiting" />
+        <>
+          <h1 className="sr-only">Requests</h1>
+          <Empty tall scene="calm" title="Nobody is waiting" />
+        </>
       )}
     </Page>
   )

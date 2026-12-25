@@ -146,8 +146,9 @@ export function Bar({ children, end }: { children?: ReactNode; end?: ReactNode }
     </div>
   )
 }
-/** "5 lent": a large number with a word. */
+/** "5 lent": a large number with a word. A zero is not shown: the drawing below says it already. */
 export function Count({ n, children }: { n: number; children: ReactNode }) {
+  if (!n) return <h1 className="sr-only">{n} {children}</h1>
   return (
     /* the tall number must not push the buttons beside it down */
     <h1 className="-my-1.5 flex items-baseline gap-3 tab:-my-3">
@@ -187,7 +188,7 @@ export function Sheet({ label, onClose, slim, children }: { label: string; onClo
         onClose()
       }}
       onMouseDown={(e) => e.target === ref.current && onClose()}
-      className={cx('raise m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] overflow-visible rounded-[30px] text-ink animate-[rise_.32s_var(--soften)] backdrop:animate-[arrive_.32s] backdrop:bg-veil backdrop:backdrop-blur-[14px] tab:rounded-[36px]', slim ? 'max-w-[420px]' : 'max-w-[760px]')}
+      className={cx('raise m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] overflow-visible rounded-[30px] text-ink animate-[rise_.32s_var(--soften)] backdrop:animate-[arrive_.32s] backdrop:bg-veil backdrop:backdrop-blur-[7px] tab:rounded-[36px]', slim ? 'max-w-[420px]' : 'max-w-[760px]')}
     >
       <div className="relative grid max-h-[calc(100dvh-32px)] gap-[22px] overflow-y-auto px-[18px] pt-[26px] pb-5 tab:gap-7 tab:px-[38px] tab:pt-[34px] tab:pb-8">
         <button type="button" aria-label="Close" onClick={onClose} className="absolute top-5 right-5 z-1 grid size-11 place-items-center rounded-full text-soft hover:bg-fill">

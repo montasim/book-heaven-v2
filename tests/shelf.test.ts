@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { find, hang, month, rack } from '#/lib/shelf.ts'
+import { find, hang, lately, month, rack } from '#/lib/shelf.ts'
 import { type Book, GENRES, type Library, type Loan } from '#/lib/types.ts'
 import { view } from '#/lib/view.ts'
 
@@ -66,4 +66,14 @@ test('money of this month', () => {
   expect(month([], 0, TODAY)).toEqual({ spent: 0, left: 0, over: false, limit: 0, pile: [] })
   /* no limit set: something spent, never over */
   expect(month(items([book(1), book(2), book(900)]), 0, TODAY)).toMatchObject({ spent: 300, over: false })
+})
+
+test('a month without spending gives way to the year, then to all of it', () => {
+  const on = (date: number) => items([book(1, { own: { ...book(1).own!, date } })])
+  expect(lately(on(TODAY), 0, TODAY).by).toBe('month')
+  expect(lately(on(TODAY - 60), 0, TODAY)).toMatchObject({ by: 'year', spent: 100 })
+  expect(lately(on(TODAY - 800), 0, TODAY)).toMatchObject({ by: 'life', spent: 100 })
+  /* with a limit it stays the month, and nothing ever spent does too */
+  expect(lately(on(TODAY - 60), 2, TODAY).by).toBe('month')
+  expect(lately([], 0, TODAY)).toMatchObject({ by: 'month', spent: 0 })
 })

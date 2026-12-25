@@ -44,9 +44,11 @@ function Mine() {
     <Page warm={have.some((l) => l.due! < lib.today)} className="overflow-x-clip">
       <Bar
         end={
-          <PillLink look="go" to="/" className="max-tab:px-[18px]">
-            Find a book
-          </PillLink>
+          now && (
+            <PillLink look="go" to="/" className="max-tab:px-[18px]">
+              Find a book
+            </PillLink>
+          )
         }
       >
         <h1 className="flex items-baseline gap-3">

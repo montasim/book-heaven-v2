@@ -4,7 +4,7 @@ import { useApp } from '#/components/app.tsx'
 import { Shelf } from '#/components/shelf.tsx'
 import { Cover, Icon, Page, cx } from '#/components/ui.tsx'
 import { cash } from '#/lib/money.ts'
-import { month } from '#/lib/shelf.ts'
+import { lately, month } from '#/lib/shelf.ts'
 import { NAME } from '#/lib/title.ts'
 import { GENRES } from '#/lib/types.ts'
 import type { Item } from '#/lib/view.ts'
@@ -57,14 +57,21 @@ function Fan({ books, subjects, newest, className }: { books: Item[]; subjects: 
 
 function OwnerTiles() {
   const { lib, v } = useApp()
-  const m = month(v.paper, lib.budget!, lib.today)
+  const m = lately(v.paper, lib.budget!, lib.today)
   const unread = v.items.filter((b) => b.own!.mark === 'unread')
   return (
     <div className="mt-1.5 grid grid-cols-2 items-center gap-3.5 tab:mt-0 tab:grid-cols-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] tab:gap-[clamp(16px,2.4vw,34px)]">
-      <Link to="/spending" className={cx(tile, 'lap:px-[26px]')}>
-        <Big n={cash(lib.budget ? Math.abs(m.left) : m.spent, lib.site.currency)} hot={m.over}>
-          {!lib.budget ? 'spent this month' : m.over ? 'over this month' : 'left this month'}
-        </Big>
+      <Link to="/spending" search={{ by: m.by === 'month' ? undefined : m.by }} className={cx(tile, 'lap:px-[26px]')}>
+        {lib.budget || m.spent ? (
+          <Big n={cash(lib.budget ? Math.abs(m.left) : m.spent, lib.site.currency)} hot={m.over}>
+            {!lib.budget ? { month: 'spent this month', year: 'spent this year', life: 'spent so far' }[m.by] : m.over ? 'over this month' : 'left this month'}
+          </Big>
+        ) : (
+          <span className="grid gap-4 self-center text-[16px] font-medium">
+            <Icon name="spend" className="size-[30px] stroke-[1.4] text-acc tab:size-[42px] tab:stroke-[1.2]" />
+            Spending
+          </span>
+        )}
         <span aria-hidden="true" className="cascade [--from:-24px] absolute right-3.5 bottom-0 flex h-[84px] w-[78px] flex-col-reverse items-center tab:relative tab:right-auto tab:hidden tab:h-[calc(100%-34px)] tab:w-[42%] tab:max-w-[190px] tab:self-end min-[1200px]:flex">
           {m.pile.map(({ b, h }, i) => (
             <i
@@ -102,30 +109,32 @@ function OwnerTiles() {
 
 function GuestTiles() {
   const { v } = useApp()
+  const audio = v.items.filter((b) => b.audio).length
+  const ebooks = v.items.filter((b) => b.ebook).length
   return (
     <>
-      <div className="mt-1.5 grid grid-cols-2 items-center gap-3.5 tab:mt-0 tab:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] tab:gap-[clamp(20px,3.4vw,48px)]">
-        <Link to="/books" search={{ show: 'here' }} className={cx(tile, 'lap:px-[34px]')}>
+      <div className="mt-1.5 grid grid-cols-2 items-center gap-3.5 tab:mt-0 tab:flex tab:gap-[clamp(20px,3.4vw,48px)]">
+        <Link to="/books" search={{ show: 'here' }} className={cx(tile, 'tab:flex-1 lap:px-[34px]', !ebooks && 'max-tab:col-span-full')}>
           <Big n={v.here.length}>to borrow</Big>
           <Fan books={v.here} subjects={[0, 3, 4, 6]} newest />
         </Link>
-        <Link to="/books" search={{ kind: 'audio' }} className={cx(lens, 'max-tab:col-span-full max-tab:gap-3')}>
+        {audio > 0 && <Link to="/books" search={{ kind: 'audio' }} className={cx(lens, 'max-tab:col-span-full max-tab:gap-3')}>
           <span className="grid place-items-center tab:size-[84px]">
             <Icon name="ear" className="size-[26px] stroke-[1.6] text-acc tab:size-[50px] tab:stroke-[1.1]" />
           </span>
           <span className="tab:text-center">
-            <span className="tab:mb-1 tab:block tab:text-[40px] tab:leading-none tab:font-light tab:tracking-[-.04em]">{v.items.filter((b) => b.audio).length}</span> <span className="font-normal text-soft">audiobooks</span>
+            <span className="tab:mb-1 tab:block tab:text-[40px] tab:leading-none tab:font-light tab:tracking-[-.04em]">{audio}</span> <span className="font-normal text-soft">{audio === 1 ? 'audiobook' : 'audiobooks'}</span>
           </span>
-        </Link>
-        <Link to="/books" search={{ kind: 'ebook' }} className={cx(tile, 'lap:px-[34px]')}>
-          <Big n={v.items.filter((b) => b.ebook).length}>ebooks</Big>
+        </Link>}
+        {ebooks > 0 && <Link to="/books" search={{ kind: 'ebook' }} className={cx(tile, 'tab:flex-1 lap:px-[34px]')}>
+          <Big n={ebooks}>{ebooks === 1 ? 'ebook' : 'ebooks'}</Big>
           <span aria-hidden="true" className="absolute right-3.5 -bottom-[34px] grid h-[104px] w-[84px] rotate-7 content-start gap-1.5 rounded-[14px] bg-card px-3 py-[13px] shadow-[0_0_0_1px_rgb(var(--sh)/.12),0_24px_44px_-16px_rgb(var(--sh)/.45)] lap:right-[26px] lap:-bottom-[26px] lap:h-[190px] lap:w-[150px] lap:gap-[9px] lap:px-[18px] lap:py-5">
             <i className="mb-1.5 h-2 w-[46%] rounded-xs bg-acc" />
             {[1, 2, 3, 4, 5, 6, 7].map((i) => (
               <i key={i} className="h-[3px] rounded-xs bg-bar nth-5:w-[62%] lap:h-1" />
             ))}
           </span>
-        </Link>
+        </Link>}
       </div>
       <div className="flex justify-center gap-[22px] pt-1.5 text-[14px] text-soft underline decoration-edge underline-offset-3">
         <Link to="/terms" className="flex min-h-11 items-center">

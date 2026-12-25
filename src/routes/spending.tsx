@@ -96,7 +96,7 @@ function Spending() {
           />
           <p aria-live="polite" className="mt-[26px] mb-2 flex flex-wrap items-baseline gap-x-[18px] gap-y-1.5">
             <span className="figure text-[clamp(76px,9.4vw,132px)]">{money(sp.figure)}</span>
-            <span className="text-[19px] text-soft">{life ? `since ${sp.first}, ${books(v.paper.length)}` : `${sp.isNow ? NOW[by] : sp.name}, ${books(sp.chosen)}`}</span>
+            <span className="text-[19px] text-soft">{life ? `since ${sp.first}, ${books(v.paper.length)}` : `${sp.isNow ? NOW[by] : sp.name}${sp.chosen ? `, ${books(sp.chosen)}` : ''}`}</span>
           </p>
           <div className="relative h-[clamp(190px,27vh,270px)]">
             <div className="absolute inset-0 flex gap-[clamp(3px,.9vw,14px)]">
@@ -120,7 +120,7 @@ function Spending() {
             {sp.limitAt && <div className="pointer-events-none absolute inset-x-0 border-t-[1.5px] border-dashed border-edge" style={{ bottom: `calc(34px + (100% - 34px) * ${sp.limitAt.plot})` }} />}
           </div>
           <div className="mt-[30px] grid grid-cols-2 gap-[18px] lap:grid-cols-4">
-            {[...sp.shops.map((s) => ({ ...s, icon: s.kind, label: SHOP_WORD[s.kind] })), ...(sp.unread ? [{ ...sp.unread, icon: 'open' as const, label: 'Not read yet' }] : [])].map((s) => (
+            {[...sp.shops.filter((s) => s.n).map((s) => ({ ...s, icon: s.kind, label: SHOP_WORD[s.kind] })), ...(sp.unread ? [{ ...sp.unread, icon: 'open' as const, label: 'Not read yet' }] : [])].map((s) => (
               <div key={s.label} title={books(s.n)} className="flex items-center gap-3 leading-tight">
                 <Bead icon={s.icon} />
                 <span>

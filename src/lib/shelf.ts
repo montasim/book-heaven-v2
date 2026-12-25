@@ -1,4 +1,4 @@
-import { monthStart } from './dates.ts'
+import { monthStart, parts, ymd } from './dates.ts'
 import { type Day, type FileKind, GENRES } from './types.ts'
 import { bare } from './scan.ts'
 import { inOrder } from './series.ts'
@@ -87,9 +87,15 @@ export function find(items: Item[], { q, show, kind, series, sort }: { q: string
 }
 
 /** This month's money, in cents, and the pile of books it went to (heights in percent). */
-export function month(paper: Item[], budget: number, today: Day) {
-  const bought = paper.filter((b) => b.own!.date >= monthStart(today) && b.own!.date <= today).reverse()
+export function month(paper: Item[], budget: number, today: Day, from = monthStart(today)) {
+  const bought = paper.filter((b) => b.own!.date >= from && b.own!.date <= today).reverse()
   const spent = bought.reduce((t, b) => t + price(b), 0)
   const top = Math.max(budget * 100, spent) * 1.14 || 1
   return { spent, left: budget * 100 - spent, over: budget > 0 && spent > budget * 100, limit: (budget * 1e4) / top, pile: bought.map((b) => ({ b, h: (price(b) / top) * 100 })) }
+}
+
+/** The same for the home screen. A month without spending says nothing, so then it is the year, or else all of it. */
+export function lately(paper: Item[], budget: number, today: Day) {
+  const all = ([['month', monthStart(today)], ['year', ymd(parts(today).y, 0, 1)], ['life', -Infinity]] as const).map(([by, from]) => ({ by, ...month(paper, budget, today, from) }))
+  return budget ? all[0] : (all.find((m) => m.spent) ?? all[0])
 }
