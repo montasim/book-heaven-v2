@@ -1,0 +1,6 @@
+version: 1
+general:
+    domain: https://app.infisical.com
+secrets-management:
+    project-id: 32450dc2-1053-4f04-86c5-f015f28e359f
+    environment: dev

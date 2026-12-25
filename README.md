@@ -6,7 +6,7 @@ TanStack Start, Tailwind CSS 4, Drizzle, PostgreSQL, Better Auth, Resend, Cloudf
 
 ## Start it on your computer
 
-You need Node 24 or newer, and Docker Desktop running (or any PostgreSQL).
+You need Node 24 or newer, and Docker Desktop running (or any PostgreSQL). Steps 4 to 6 use Infisical; see the next section, also for how to do without it.
 
 1. `docker compose up -d` starts the database.
 2. Copy `.env.example` to `.env.local` (skip this if you already have one; `.env` works too) and fill in `AUTH_SECRET` and `OWNER_EMAIL`. Everything else can wait.
@@ -18,6 +18,20 @@ You need Node 24 or newer, and Docker Desktop running (or any PostgreSQL).
 Sign in with your `OWNER_EMAIL`. Without a Resend key no email is sent: it is saved in `.data/mail`, so open the newest file there to see your code.
 
 To start again without the samples: `docker compose down -v` deletes the local database, then repeat 1 and 4.
+
+## Settings from Infisical
+
+`npm run dev`, `db:migrate` and `db:seed` read the settings from [Infisical](https://infisical.com) (US region, project in `.infisical.yaml`, environment `dev`). Once per computer:
+
+1. `npm install -g @infisical/cli`
+2. `infisical login --domain https://app.infisical.com --save-as book-heaven`
+3. `infisical profile bind book-heaven` in this folder
+
+A setting in Infisical wins over the same one in `.env.local`. After changing one there, restart `npm run dev`.
+
+The environment `prod` holds the values of the online site, https://bookheavenbeta.netlify.app. Netlify keeps its own copy: change a value in both places, then deploy.
+
+No access to that project? Use `.env.local` and run the same tools directly: `npx vite dev --port 3000`, `npx drizzle-kit migrate`, `npx tsx scripts/seed.ts`.
 
 ## Keys
 
