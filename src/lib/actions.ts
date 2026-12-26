@@ -35,6 +35,7 @@ export const startCover = act().validator(I.coverUpIn).handler(async ({ data }) 
 export const saveCover = act().validator(I.coverIn).handler(async ({ data }) => work.saveCover((await asOwner()).user.id, data))
 export const saveFile = act().validator(I.fileIn).handler(async ({ data }) => work.saveFile((await asOwner()).user.id, data))
 export const setAccess = act().validator(I.accessIn).handler(async ({ data }) => work.setAccess((await asOwner()).user.id, data))
+export const showFiles = act().validator(I.showFilesIn).handler(async ({ data }) => work.showFiles((await asOwner()).user.id, data))
 export const setAllAccess = act().validator(I.allAccessIn).handler(async ({ data }) => work.setAllAccess((await asOwner()).user.id, data))
 export const removeFile = act().validator(I.byId).handler(async ({ data }) => work.removeFile((await asOwner()).user.id, data.id))
 

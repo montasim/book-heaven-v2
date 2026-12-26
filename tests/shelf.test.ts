@@ -13,7 +13,7 @@ const loan = (id: number, due: number | null): Loan => ({ id, book: id, due, who
 const items = (books: Book[], loans: Loan[] = [], role: Library['role'] = 'owner') =>
   view({
     role, peek: false, stranger: null, closed: false, today: TODAY, site: { owner: '', currency: '$', contact: '', country: '', hosting: '', google: false },
-    me: null, publicOn: true, paperOn: false, budget: 100, books, photos: {}, loans, people: [{ id: 1, name: 'Maya Reader', email: '', c: '#fff', joined: true, quiet: false, paper: false, gone: false }], asks: [],
+    me: null, publicOn: true, paperOn: false, budget: 100, books, photos: {}, loans, people: [{ id: 1, name: 'Maya Reader', email: '', c: '#fff', joined: true, quiet: false, paper: false, ebook: false, audio: false, gone: false }], asks: [],
   }).items
 const ids = (list: { id: number }[]) => list.map((b) => b.id)
 const all = { q: '', show: 'all', sort: 'new' } as const

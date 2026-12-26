@@ -37,7 +37,7 @@ export function ReadersSheet() {
           ))}
         </div>
       )}
-      <Pill icon="plus" onClick={() => open({ name: 'invite', paper: true })}>
+      <Pill icon="plus" onClick={() => open({ name: 'invite', to: 'paper' })}>
         Invite someone
       </Pill>
     </Sheet>

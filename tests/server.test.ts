@@ -161,8 +161,8 @@ test('a stranger cannot come in for a paper book, and an invitation says what it
   await work.join('noor@example.com', { name: 'Noor Ali', book: dune, want: 'book' })
   expect(await db.select().from(s.request)).toEqual([expect.objectContaining({ bookId: null, want: null })])
   expect((await work.answer('o', 1, true)).toast).toBe('Noor is in')
-  await work.invite('o', { name: 'Ali', email: 'ali@example.com', paper: true })
-  await work.invite('o', { name: 'Zoe', email: 'zoe@example.com', paper: false })
+  await work.invite('o', { name: 'Ali', email: 'ali@example.com', paper: true, ebook: false, audio: false })
+  await work.invite('o', { name: 'Zoe', email: 'zoe@example.com', paper: false, ebook: false, audio: false })
   expect((await library(owner)).people.map((p) => p.paper)).toEqual([true, true, false, true, false])
   expect((await mails()).slice(-2).map((x) => x.subject)).toEqual(['Olive invited you to borrow books', 'Olive invited you to read books'])
 })
@@ -204,6 +204,38 @@ test('every ebook opens or closes at once, and undo brings each one back as it w
   for (const id of [a, b, c]) expect(await work.fileForViewer(visitor, id)).toBeNull()
   expect(await work.fileForViewer(as(maya), a)).not.toBeNull()
   expect(await work.fileForViewer(as(maya), c)).toBeNull()
+})
+
+test('someone chosen for every ebook opens them all, also later ones, but no hidden ones and none that may not be shared', async () => {
+  const me = async () => as((await db.select().from(s.person).where(eq(s.person.id, maya.id)))[0])
+  const opens = async (id: number) => !!(await work.fileForViewer(await me(), id))
+  const a = await addFile(dune, { kind: 'ebook' })
+  const audio = await addFile(dune)
+  const hidden = await addFile(secret, { kind: 'ebook' })
+  const emma = await addBook('Emma')
+  const unsaid = await addFile(emma, { kind: 'ebook', rightsOk: false })
+  for (const b of [dune, emma]) await work.ask('m', maya, b, 'ebook')
+  await db.delete(s.outbox)
+
+  expect((await work.showFiles('o', { id: maya.id, kind: 'ebook', on: true })).toast).toBe('Maya can open all your ebooks')
+  expect((await work.showFiles('o', { id: maya.id, kind: 'ebook', on: true })).undo).toBeNull()
+  const later = await addFile(await addBook('Later'), { kind: 'ebook' })
+  expect(await Promise.all([a, later, hidden, unsaid, audio].map(opens))).toEqual([true, true, false, false, false])
+  expect((await library(await me())).books.map((b) => [b.title, b.ebook?.can])).toEqual(expect.arrayContaining([['Dune', true], ['Later', true], ['Emma', false]]))
+  for (const v of [visitor, as(tariq)]) expect(await work.fileForViewer(v, a)).toBeNull()
+  /* one email for all, and only what is still shut is waited for */
+  expect((await mails()).map((m) => m.to)).toEqual(['maya@example.com'])
+  expect((await library(owner)).asks.map((x) => x.book)).toEqual([emma])
+  expect((await work.ask('m', (await me()).person!, dune, 'ebook')).toast).toBe('')
+
+  /* saying that it may be shared opens it, and answers her */
+  expect((await work.setAccess('o', { id: unsaid, open: false, who: [], rightsOk: true })).toast).toBe('Ebook shared with 1 person')
+  expect([await opens(unsaid), (await library(owner)).asks]).toEqual([true, []])
+
+  await work.showFiles('o', { id: maya.id, kind: 'ebook', on: false })
+  expect(await Promise.all([a, later, unsaid].map(opens))).toEqual([false, false, false])
+  await work.invite('o', { name: 'Ali', email: 'ali@example.com', paper: false, ebook: true, audio: false })
+  expect((await library(owner)).people.map((p) => [p.ebook, p.audio])).toEqual([[false, false], [false, false], [true, false]])
 })
 
 test('sharing needs the owner to say they may', async () => {

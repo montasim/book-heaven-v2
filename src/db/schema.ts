@@ -17,6 +17,9 @@ export const person = pgTable('person', {
   quiet: boolean().notNull().default(false),
   /** may ask to borrow a paper book, and sees them all also when they are not open to everyone */
   paper: boolean().notNull().default(false),
+  /** may open every ebook, or every audiobook, that is not hidden and may be shared */
+  ebook: boolean().notNull().default(false),
+  audio: boolean().notNull().default(false),
   inviteToken: uuid('invite_token').notNull().defaultRandom().unique(),
   joinedAt: at('joined_at'),
   removedAt: at('removed_at'),

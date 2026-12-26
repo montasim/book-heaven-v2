@@ -41,7 +41,7 @@ export function ShareSheet({ book, kind, who }: { book: number; kind: FileKind; 
           <p>{f.name}</p>
         </div>
       </div>
-      <Permit value={a} onChange={(p) => setA({ ...a, ...p })} />
+      <Permit kind={kind} hidden={b.own?.hidden} value={a} onChange={(p) => setA({ ...a, ...p })} />
       <div className="flex flex-wrap items-center gap-3">
         <Pill icon="bin" label="Remove file" disabled={!!busy} busy={busy === 'remove'} onClick={remove} />
         <PillLink icon="pen" label="Edit" to="/upload" search={{ edit: f.id }} />

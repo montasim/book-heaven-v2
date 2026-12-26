@@ -75,7 +75,7 @@ export type Loan = {
   reminded?: boolean
 }
 
-export type Person = { id: number; name: string; email: string; c: string; joined: boolean; gone: boolean; quiet: boolean; /** sees the paper books and may ask to borrow */ paper: boolean }
+export type Person = { id: number; name: string; email: string; c: string; joined: boolean; gone: boolean; quiet: boolean; /** sees the paper books and may ask to borrow */ paper: boolean; /** opens every ebook that may be shared */ ebook: boolean; /** the same for the audiobooks */ audio: boolean }
 
 export type Ask = {
   id: number
@@ -102,7 +102,7 @@ export type Library = {
   closed: boolean
   today: Day
   site: { owner: string; currency: string; contact: string; country: string; hosting: string; google: boolean }
-  me: { id: number; name: string; email: string; c: string; quiet: boolean; /** sees the paper books and may ask to borrow */ paper: boolean } | null
+  me: { id: number; name: string; email: string; c: string; quiet: boolean; /** sees the paper books and may ask to borrow */ paper: boolean; /** opens every ebook that may be shared */ ebook: boolean; /** the same for the audiobooks */ audio: boolean } | null
   publicOn: boolean
   /** everyone sees the paper books; only the owner is told */
   paperOn: boolean

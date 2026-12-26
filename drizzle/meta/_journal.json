@@ -71,6 +71,13 @@
       "when": 1798295199474,
       "tag": "0009_author_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798309720730,
+      "tag": "0010_all_files",
+      "breakpoints": true
     }
   ]
 }

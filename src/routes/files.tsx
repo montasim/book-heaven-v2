@@ -8,7 +8,7 @@ import { first } from '#/lib/art.ts'
 import { cash } from '#/lib/money.ts'
 import { needsOwner } from '#/lib/spending.ts'
 import type { FileKind, Person } from '#/lib/types.ts'
-import { FORMATS, FORMAT_ICON, FORMAT_WORD, type Item, KIND_WORD, hours, left, megabytes, openTo, whoCan, whoSees } from '#/lib/view.ts'
+import { FORMATS, FORMAT_ICON, FORMAT_WORD, type Item, KIND_WORD, hours, left, megabytes, openTo, whoCan, whoOpens, whoSees } from '#/lib/view.ts'
 import { titled } from '#/lib/title.ts'
 
 export const Route = createFileRoute('/files')({
@@ -37,6 +37,8 @@ function Files() {
   const sees = whoSees(lib)
   const kind = show === 'audio' ? 'audio' : 'ebook'
   const to = openTo(v.items, kind)
+  const opens = whoOpens(lib, kind)
+  const some = to.open < to.all && opens.faces.length > 0
   return (
     <Page warm={needsOwner(lib, v)}>
       <Bar
@@ -86,8 +88,9 @@ function Files() {
           </Pill>
         )}
         {show !== 'paper' && to.all > 0 && (
-          <Pill icon={to.open ? 'online' : 'lock'} onClick={() => open({ name: 'all', kind })}>
-            {to.open === to.all ? `All ${MANY[kind]} are public` : to.open ? `${to.open} of ${to.all} ${MANY[kind]} are public` : `All ${MANY[kind]} are private`}
+          <Pill onClick={() => open({ name: 'all', kind })}>
+            {some ? <Faces of={opens.faces} /> : <Icon name={to.open ? 'online' : 'lock'} />}
+            {to.open === to.all ? `All ${MANY[kind]} are public` : to.open ? `${to.open} of ${to.all} ${MANY[kind]} are public` : some ? `All ${MANY[kind]} shared with ${opens.word}` : `All ${MANY[kind]} are private`}
           </Pill>
         )}
       </div>

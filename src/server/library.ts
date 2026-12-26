@@ -51,11 +51,11 @@ export async function aboutSeries(v: Viewer, name: string) {
 }
 
 /** May this person open this file? The one rule that every page and every download uses. */
-export function mayOpen(v: Pick<Viewer, 'role' | 'person'>, publicOn: boolean, hidden: boolean, open: boolean, who: number[]) {
+export function mayOpen(v: Pick<Viewer, 'role' | 'person'>, publicOn: boolean, hidden: boolean, f: { kind: FileKind; open: boolean; rightsOk: boolean }, who: number[]) {
   if (v.role === 'owner') return true
   if (hidden) return false
-  if (v.role === 'member' && who.includes(v.person!.id)) return true
-  return open && (publicOn || v.role === 'member')
+  if (v.role === 'member' && (who.includes(v.person!.id) || (v.person![f.kind] && f.rightsOk))) return true
+  return f.open && (publicOn || v.role === 'member')
 }
 
 /** Everything `v` may know. Others never get prices, shops, hidden books, or who has a book, and paper books only when they may see them. */
@@ -76,7 +76,7 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     closed,
     today: now,
     site: { owner: env.OWNER_NAME, currency: env.CURRENCY, contact: env.CONTACT_EMAIL, country: env.COUNTRY, hosting: env.HOSTING_COMPANY, google },
-    me: own ? { id: 0, name: env.OWNER_NAME, email: v.user!.email, c: '', quiet: false, paper: true } : v.person ? { id: v.person.id, name: v.person.name, email: v.person.email, c: v.person.color, quiet: v.person.quiet, paper: v.person.paper } : null,
+    me: own ? { id: 0, name: env.OWNER_NAME, email: v.user!.email, c: '', quiet: false, paper: true, ebook: true, audio: true } : v.person ? { id: v.person.id, name: v.person.name, email: v.person.email, c: v.person.color, quiet: v.person.quiet, paper: v.person.paper, ebook: v.person.ebook, audio: v.person.audio } : null,
     publicOn: set.publicOn,
     paperOn: own && set.paperOn,
     budget: own ? set.budget : null,
@@ -108,7 +108,7 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     const f = files.find((x) => x.bookId === bookId && x.kind === kind)
     if (!f) return null
     const who = accesses.filter((a) => a.fileId === f.id).map((a) => a.personId)
-    const can = mayOpen(v, publicOn, hidden, f.open, who)
+    const can = mayOpen(v, publicOn, hidden, f, who)
     return {
       id: f.id, can, open: f.open, size: f.size, mime: f.mime, seconds: f.seconds, chapters: can ? f.chapters : [], narrator: f.narrator, lang: f.lang, at: at.get(f.id) ?? null,
       ...(own ? { name: f.name, who, rightsOk: f.rightsOk, added: f.id } : {}),
@@ -136,7 +136,7 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     })),
     photos: Object.fromEntries(photos.filter((a) => hands.has(a.key)).map((a) => [a.key, coverUrl(a.photo)!])),
     loans: loans.map(loanOf).filter((l) => !!l && (shown.has(l.book))) as Loan[],
-    people: people.map((p): Person => ({ id: p.id, name: p.removedAt ? 'Former reader' : p.name, email: p.removedAt ? '' : p.email, c: p.removedAt ? '#d5d9e6' : p.color, joined: !!p.joinedAt, gone: !!p.removedAt, quiet: p.quiet, paper: p.paper && !p.removedAt })),
+    people: people.map((p): Person => ({ id: p.id, name: p.removedAt ? 'Former reader' : p.name, email: p.removedAt ? '' : p.email, c: p.removedAt ? '#d5d9e6' : p.color, joined: !!p.joinedAt, gone: !!p.removedAt, quiet: p.quiet, paper: p.paper && !p.removedAt, ebook: p.ebook && !p.removedAt, audio: p.audio && !p.removedAt })),
     asks: requests.filter(live).map((r): Ask => ({ id: r.id, kind: r.kind, who: r.personId, book: r.bookId, until: r.until ? day(r.until) : null, note: r.note, name: r.name, email: r.email, want: r.want })).filter((r) => own || (r.book != null && shown.has(r.book))),
   }
 }

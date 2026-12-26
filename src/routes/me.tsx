@@ -28,12 +28,12 @@ function Mine() {
   const have = v.out.filter((l) => l.who === me.id)
   const now = have.find((l) => l.id === pick) ?? have[0]
   const past = lib.loans.filter((l) => l.who === me.id && l.back != null)
-  /* files to go on with, and private ones that were shared with you */
+  /* files to go on with, and private ones that were shared with you one by one */
   const media = v.items
     .flatMap((b) =>
       KINDS.flatMap((kind) => {
         const f = b[kind]
-        if (!f?.can || (!f.at && f.open)) return []
+        if (!f?.can || (!f.at && (f.open || me[kind]))) return []
         const part = progress(b, kind)
         return [{ b, kind, part: part ?? 0, note: !f.at ? 'New' : part ? `${part}%` : 'Continue' }]
       }),

@@ -114,10 +114,10 @@ export const removeBook = (userId: string, id: number) => change(userId, async (
 
 /* ── people and lending ── */
 
-async function addPerson(c: Change, name: string, email: string, more: { joined?: boolean; paper?: boolean } = {}) {
+async function addPerson(c: Change, name: string, email: string, more: { joined?: boolean; paper?: boolean; ebook?: boolean; audio?: boolean } = {}) {
   if (email === env.OWNER_EMAIL) throw new Oops('That is your own email')
   const people = await c.tx.select({ id: s.person.id }).from(s.person)
-  return c.add('person', { name, email, color: FACES[people.length % FACES.length], joinedAt: more.joined ? new Date().toISOString() : null, paper: more.paper })
+  return c.add('person', { name, email, color: FACES[people.length % FACES.length], joinedAt: more.joined ? new Date().toISOString() : null, paper: more.paper, ebook: more.ebook, audio: more.audio })
 }
 const byEmail = async (c: Change, email: string) => (await c.tx.select().from(s.person).where(and(eq(s.person.email, email), isNull(s.person.removedAt))))[0]
 /** Someone you add yourself no longer has to ask to join. */
@@ -158,9 +158,9 @@ export const giveBack = (userId: string, id: number) => change(userId, async (c)
   return `${b.title} is home${waiting[0] ? `. ${first(waiting[0].p.name)} is waiting` : ''}`
 })
 
-export const invite = (userId: string, { name, email, paper }: In<typeof I.inviteIn>) => change(userId, async (c) => {
+export const invite = (userId: string, { name, email, ...may }: In<typeof I.inviteIn>) => change(userId, async (c) => {
   if (await byEmail(c, email)) throw new Oops('Already invited')
-  const p = await addPerson(c, name, email, { paper })
+  const p = await addPerson(c, name, email, may)
   await settleJoin(c, email)
   await write(c, p.email, mails.inviteMail(p))
   return `Invited ${first(name)}`
@@ -180,6 +180,23 @@ export const showPaper = (userId: string, { id, paper }: In<typeof I.showPaperIn
   const [set] = await c.tx.select({ paperOn: s.setting.paperOn }).from(s.setting).where(eq(s.setting.id, 1))
   if (set?.paperOn) return `${first(p.name)} ${paper ? 'can' : 'can’t'} ask to borrow now`
   return paper ? `${first(p.name)} can see your paper books` : `Hidden from ${first(p.name)}`
+})
+
+/** Lets someone open every ebook or every audiobook, also later ones, or takes that back. Hidden ones, and ones the owner has not said may be shared, stay closed (see mayOpen). */
+export const showFiles = (userId: string, { id, kind, on }: In<typeof I.showFilesIn>) => change(userId, async (c) => {
+  /* one after the other, as in showPaper */
+  await c.tx.select({ id: s.person.id }).from(s.person).where(eq(s.person.id, id)).for('update')
+  const p = await personBy(c, id)
+  if (p[kind] === on) return ''
+  await c.set('person', id, { [kind]: on })
+  await dropAll(c, 'outbox', await c.tx.select({ id: s.outbox.id }).from(s.outbox).where(eq(s.outbox.once, `${kind}-${id}`)))
+  if (on) {
+    /* what they asked for and can open now is answered with this one email */
+    await dropAsks(c, await c.tx.select({ id: s.request.id }).from(s.request).innerJoin(s.book, eq(s.book.id, s.request.bookId)).innerJoin(s.file, and(eq(s.file.bookId, s.book.id), eq(s.file.kind, kind)))
+      .where(and(eq(s.request.personId, id), eq(s.request.kind, kind), eq(s.book.hidden, false), eq(s.file.rightsOk, true))))
+    await write(c, p.email, mails.filesMail(p, kind), `${kind}-${id}`)
+  }
+  return `${first(p.name)} ${on ? 'can' : 'can’t'} open all your ${WORD[kind]}s${on ? '' : ' any more'}`
 })
 
 export const removePerson = (userId: string, id: number) => change(userId, async (c) => {
@@ -206,7 +223,7 @@ async function wish(c: Change, p: typeof s.person.$inferSelect, book: number, ki
     /* the same answer as for no book at all, or the numbers of the paper books could be found by trying */
     if (!f) throw new Oops(p.paper ? `There is no ${WORD[kind]}` : 'That book is gone')
     const [has] = await c.tx.select().from(s.access).where(and(eq(s.access.fileId, f.id), eq(s.access.personId, p.id)))
-    if (has || f.open) return null
+    if (has || f.open || (p[kind] && f.rightsOk)) return null
   } else {
     const l = await openLoan(c, book)
     if (!b.paper || l?.personId === p.id) return null
@@ -329,18 +346,23 @@ async function permit(c: Change, b: typeof s.book.$inferSelect, f: typeof s.file
   await c.set('file', f.id, { open: a.open, rightsOk: a.rightsOk })
   await setWho(c, f.id, a.who)
   if (b.hidden && (a.open || a.who.length)) await c.set('book', b.id, { hidden: false })
-  await tellWaiting(c, b, f.kind, (id) => a.open || a.who.includes(id))
+  await tellWaiting(c, b, f.kind, (p) => a.open || a.who.includes(p.id) || (p[f.kind] && a.rightsOk && !b.hidden))
 }
 /** People who can open it now are no longer waiting; tells them. */
-async function tellWaiting(c: Change, b: typeof s.book.$inferSelect, kind: FileKind, can: (person: number) => boolean) {
+async function tellWaiting(c: Change, b: typeof s.book.$inferSelect, kind: FileKind, can: (p: typeof s.person.$inferSelect) => boolean) {
   const waiting = await c.tx.select({ r: s.request, p: s.person }).from(s.request).innerJoin(s.person, eq(s.person.id, s.request.personId)).where(and(eq(s.request.bookId, b.id), eq(s.request.kind, kind)))
   for (const { r, p } of waiting) {
-    if (!can(p.id)) continue
+    if (!can(p)) continue
     await c.drop('request', r.id)
     await write(c, p.email, mails.readyMail(p, b, kind))
   }
 }
-const saidWho = (a: { open: boolean; who: number[] }) => (a.open ? 'Everyone can open it' : a.who.length ? `${a.who.length} ${a.who.length === 1 ? 'person' : 'people'} can open it` : 'Only you can open it')
+/** How many people can open it: chosen for this file, or for every file of its kind. */
+async function openers(c: Change, b: typeof s.book.$inferSelect, kind: FileKind, a: { who: number[]; rightsOk: boolean }) {
+  const all = a.rightsOk && (!b.hidden || a.who.length) ? await c.tx.select({ id: s.person.id }).from(s.person).where(and(eq(s.person[kind], true), isNull(s.person.removedAt))) : []
+  const n = new Set([...a.who, ...all.map((p) => p.id)]).size
+  return n && `${n} ${n === 1 ? 'person' : 'people'}`
+}
 
 export async function startUpload(u: In<typeof I.uploadIn>) {
   const t = TYPES[ext(u.name)]
@@ -412,16 +434,19 @@ export async function saveFile(userId: string, f: In<typeof I.fileIn>) {
   })
   async function done(c: Change, b: typeof s.book.$inferSelect, row: typeof s.file.$inferSelect, say: string) {
     await permit(c, b, row, f)
-    return say + saidWho(f)
+    const n = await openers(c, b, f.kind, f)
+    return say + (f.open ? 'Everyone can open it' : n ? `${n} can open it` : 'Only you can open it')
   }
 }
 
 export const setAccess = (userId: string, a: In<typeof I.accessIn>) => change(userId, async (c) => {
   const [f] = await c.tx.select().from(s.file).where(eq(s.file.id, a.id)).for('update')
   if (!f) throw new Oops('That file is gone')
-  await permit(c, await bookBy(c, f.bookId), f, a)
+  const b = await bookBy(c, f.bookId)
+  await permit(c, b, f, a)
+  const n = await openers(c, b, f.kind, a)
   const word = f.kind === 'ebook' ? 'Ebook' : 'Audiobook'
-  return a.open ? `${word} is open to everyone` : a.who.length ? `${word} shared with ${a.who.length} ${a.who.length === 1 ? 'person' : 'people'}` : 'Only you can open it'
+  return a.open ? `${word} is open to everyone` : n ? `${word} shared with ${n}` : 'Only you can open it'
 })
 
 /** Opens every ebook or audiobook to everyone, or closes them all. The people chosen for a file keep it either way. */
@@ -457,7 +482,7 @@ export async function fileForViewer(v: Viewer, id: number) {
   const [row] = await db.select({ f: s.file, hidden: s.book.hidden }).from(s.file).innerJoin(s.book, eq(s.book.id, s.file.bookId)).where(eq(s.file.id, id))
   if (!row) return null
   const who = v.person ? await db.select().from(s.access).where(and(eq(s.access.fileId, id), eq(s.access.personId, v.person.id))) : []
-  return mayOpen(v, (await settings()).publicOn, row.hidden, row.f.open, who.map((a) => a.personId)) ? row.f : null
+  return mayOpen(v, (await settings()).publicOn, row.hidden, row.f, who.map((a) => a.personId)) ? row.f : null
 }
 
 /** Also moves the owner's own mark on: started is reading, the end is read. A book that was read stays read. */

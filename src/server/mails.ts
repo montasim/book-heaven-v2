@@ -50,6 +50,9 @@ export const inviteMail = (p: P) =>
 export const paperMail = (p: P) =>
   mail({ subject: `${owner()} opened their shelf to you`, title: `Have a look, ${first(p.name)}`, line: 'You can see the paper books now, and ask to borrow them', buttons: [['See the books', to(`/signin?to=${encodeURIComponent('/books?kind=paper')}`)]] })
 
+export const filesMail = (p: P, kind: FileKind) =>
+  mail({ subject: `${owner()} opened their ${kind === 'ebook' ? 'ebooks' : 'audiobooks'} to you`, title: `Have a look, ${first(p.name)}`, line: `You can ${kind === 'ebook' ? 'read the ebooks' : 'listen to the audiobooks'} now`, buttons: [['See the books', to(`/signin?to=${encodeURIComponent(`/books?kind=${kind}`)}`)]] })
+
 export function lentMail(p: P, b: B, out: number, due: number) {
   const day = (n: number) => iso(n).replaceAll('-', '')
   const calendar = `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: `Return ${b.title}`, dates: `${day(due)}/${day(due + 1)}` })}`

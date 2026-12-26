@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { invitePerson } from '#/lib/actions.ts'
 import { first } from '#/lib/art.ts'
 import { email as asEmail } from '#/lib/inputs.ts'
+import type { FileKind } from '#/lib/types.ts'
+import { whoOpens } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
 import { Face, Field, Icon, Pill, Switch, cx } from './ui.tsx'
 
@@ -10,9 +12,9 @@ export type Access = { open: boolean; who: number[]; rightsOk: boolean; /** a na
 export const unsaid = (a: Access) => (!a.open && !!a.draft) || ((a.open || a.who.length > 0) && !a.rightsOk)
 
 /** Everyone, or only some people. */
-export const Everyone = ({ label, on, not = 'People I choose', onPick }: { label: string; /** null: some are, some are not */ on: boolean | null; /** the other choice */ not?: string; onPick: (on: boolean) => void }) => (
+export const Everyone = ({ label, on, onPick }: { label: string; /** null: some are, some are not */ on: boolean | null; onPick: (on: boolean) => void }) => (
   <div role="group" aria-label={label} className="grid grid-cols-2 gap-3">
-    {([[true, 'Everyone', 'online'], [false, not, 'lock']] as const).map(([open, word, icon]) => (
+    {([[true, 'Everyone', 'online'], [false, 'People I choose', 'lock']] as const).map(([open, word, icon]) => (
       <button
         key={word}
         type="button"
@@ -28,8 +30,11 @@ export const Everyone = ({ label, on, not = 'People I choose', onPick }: { label
 )
 
 /** Who can open a file. The parts sit in the grid of the form or sheet around them. */
-export function Permit({ value: a, onChange }: { value: Access; onChange: (a: Partial<Access>) => void }) {
-  const people = useApp().lib.people.filter((p) => !p.gone)
+export function Permit({ kind, hidden, value: a, onChange }: { kind: FileKind; hidden?: boolean; value: Access; onChange: (a: Partial<Access>) => void }) {
+  const { lib } = useApp()
+  const people = lib.people.filter((p) => !p.gone)
+  /* they may open every file of this kind; a hidden one stays shut */
+  const all = hidden ? [] : whoOpens(lib, kind).faces
   const [adding, setAdding] = useState(false)
   return (
     <>
@@ -46,9 +51,10 @@ export function Permit({ value: a, onChange }: { value: Access; onChange: (a: Pa
         <>
           <div role="group" aria-label="People" className="grid grid-cols-3 gap-1 tab:flex tab:flex-wrap">
             {people.map((p) => {
-              const on = a.who.includes(p.id)
+              const always = a.rightsOk && all.includes(p)
+              const on = always || a.who.includes(p.id)
               return (
-                <button key={p.id} id={`person-${p.id}`} type="button" aria-pressed={on} onClick={() => onChange({ who: on ? a.who.filter((x) => x !== p.id) : [...a.who, p.id] })} className={cx('relative grid justify-items-center gap-2 rounded-[20px] px-1 py-2 text-sm tab:w-20', on ? 'bg-tint font-medium' : 'hover:bg-fill')}>
+                <button key={p.id} id={`person-${p.id}`} type="button" aria-pressed={on} disabled={always} onClick={() => onChange({ who: on ? a.who.filter((x) => x !== p.id) : [...a.who, p.id] })} className={cx('relative grid justify-items-center gap-2 rounded-[20px] px-1 py-2 text-sm tab:w-20', on ? 'bg-tint font-medium' : 'hover:bg-fill')}>
                   <Face name={p.name} color={p.c} className="size-[54px] text-base" />
                   <span className="max-w-full truncate px-1">{first(p.name)}</span>
                   {on && (
@@ -77,10 +83,13 @@ export function Permit({ value: a, onChange }: { value: Access; onChange: (a: Pa
               }}
             />
           )}
-          <p className="text-sm text-soft">Others see a lock and can ask</p>
+          <p className="text-sm text-soft">
+            {all.length > 0 && `${all.length === 1 ? first(all[0].name) : `${all.length} people`} can open every ${kind === 'ebook' ? 'ebook' : 'audiobook'} you may share. `}
+            Others see a lock and can ask
+          </p>
         </>
       )}
-      {(a.open || a.who.length > 0) && (
+      {(a.open || a.who.length > 0 || all.length > 0) && (
         <label className="flex min-h-12 items-center gap-3 text-base">
           I have the right to share this
           <Switch checked={a.rightsOk} onChange={() => onChange({ rightsOk: !a.rightsOk })} />

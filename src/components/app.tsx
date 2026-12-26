@@ -20,7 +20,7 @@ export type SheetName =
   /** a reader asks to keep a book longer */
   | { name: 'more'; loan: number }
   /** `paper`: they are invited to see the paper books */
-  | { name: 'invite'; paper?: boolean }
+  | { name: 'invite'; to?: 'paper' | FileKind }
   /** who sees the paper books */
   | { name: 'readers' }
   /** who can open every ebook, or every audiobook */
@@ -142,7 +142,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       )}
       {sheet?.name === 'account' && <AccountSheet />}
       {v.own && sheet?.name === 'lend' && <LendSheet book={sheet.book} who={sheet.who} />}
-      {v.own && sheet?.name === 'invite' && <InviteSheet paper={sheet.paper} />}
+      {v.own && sheet?.name === 'invite' && <InviteSheet to={sheet.to} />}
       {v.own && sheet?.name === 'readers' && <ReadersSheet />}
       {v.own && sheet?.name === 'all' && <AllSheet kind={sheet.kind} />}
       {v.own && sheet?.name === 'share' && <ShareSheet book={sheet.book} kind={sheet.kind} who={sheet.who} />}

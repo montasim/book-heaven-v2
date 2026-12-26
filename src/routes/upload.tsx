@@ -230,7 +230,7 @@ function Upload() {
             <Field label="About">
               <textarea className="field block h-auto resize-none rounded-[22px] py-3 leading-normal" rows={2} maxLength={2000} value={form.about} onChange={(e) => set({ about: e.target.value })} />
             </Field>
-            <Permit value={form} onChange={set} />
+            <Permit kind={kind} hidden={book?.own?.hidden} value={form} onChange={set} />
             <div className="flex flex-wrap items-center gap-3">
               <Pill type="submit" look="go" className="max-tab:flex-1!" disabled={(sent && !sent.key) || !form.title.trim() || unsaid(form)} busy={busy}>
                 {editKind ? 'Save' : 'Add'}

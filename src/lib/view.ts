@@ -71,22 +71,29 @@ export const myAsk = (lib: Library, book: number, kind: Ask['kind']) => (lib.rol
 export function whoCan(b: Item, kind: FileKind, people: Map<number, Person>) {
   const f = b[kind]
   if (!f) return { word: 'No file yet', icon: 'lock' as const, faces: [] }
-  const faces = f.open || b.own?.hidden ? [] : (f.who ?? []).map((id) => people.get(id)!).filter(Boolean)
+  const faces = f.open || b.own?.hidden ? [] : [...people.values()].filter((p) => f.who?.includes(p.id) || (p[kind] && f.rightsOk))
   if (b.own?.hidden) return { word: 'Hidden', icon: 'hide' as const, faces }
   if (f.open) return { word: 'Everyone', icon: 'online' as const, faces }
-  return { word: !faces.length ? 'Only you' : faces.length === 1 ? first(faces[0].name) : `${faces.length} people`, icon: 'lock' as const, faces }
+  return { word: named(faces), icon: 'lock' as const, faces }
 }
+const named = (of: Person[]) => (!of.length ? 'Only you' : of.length === 1 ? first(of[0].name) : `${of.length} people`)
 
-/** How many ebooks or audiobooks there are, and how many everyone can open. For the owner. */
+/** How many ebooks or audiobooks there are, how many everyone can open, and how many stay shut for the people who may open them all. For the owner. */
 export function openTo(items: Item[], kind: FileKind) {
   const all = items.filter((b) => b[kind])
-  return { all: all.length, open: all.filter((b) => b[kind]!.open && !b.own?.hidden).length, hidden: all.filter((b) => b.own?.hidden).length }
+  return { all: all.length, open: all.filter((b) => b[kind]!.open && !b.own?.hidden).length, hidden: all.filter((b) => b.own?.hidden).length, shut: all.filter((b) => b.own?.hidden || !b[kind]!.rightsOk).length }
+}
+
+/** Who may open every ebook or audiobook, in one or two words. For the owner. */
+export function whoOpens(lib: Library, kind: FileKind) {
+  const faces = lib.people.filter((p) => p[kind])
+  return { word: named(faces), faces }
 }
 
 /** Who sees the paper books, in one or two words. For the owner. */
 export function whoSees(lib: Library) {
   const faces = lib.paperOn ? [] : lib.people.filter((p) => p.paper)
-  return { icon: lib.paperOn ? ('online' as const) : ('lock' as const), word: lib.paperOn ? 'Everyone' : !faces.length ? 'Only you' : faces.length === 1 ? first(faces[0].name) : `${faces.length} people`, faces }
+  return { icon: lib.paperOn ? ('online' as const) : ('lock' as const), word: lib.paperOn ? 'Everyone' : named(faces), faces }
 }
 
 /** "15 h 18 min" */

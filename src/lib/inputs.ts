@@ -45,7 +45,7 @@ export const authorIn = z.object({ name: line(200).min(1), bio: line(2000).optio
 export const markIn = z.object({ id, mark: z.enum(['unread', 'reading', 'read']) })
 export const lendIn = z.object({ book: id, due: date, who: id.nullable(), name: line(80).default(''), email: email.nullable().default(null) })
   .refine((l) => l.who != null || (l.name && l.email), 'Who is it for?')
-export const inviteIn = z.object({ name: line(80).min(1), email, paper: z.boolean().default(false) })
+export const inviteIn = z.object({ name: line(80).min(1), email, paper: z.boolean().default(false), ebook: z.boolean().default(false), audio: z.boolean().default(false) })
 export const showPaperIn = z.object({ id, paper: z.boolean() })
 export const answerIn = z.object({ id, yes: z.boolean() })
 export const settingsIn = z.object({ budget: z.number().int().min(0).max(100_000).optional(), publicOn: z.boolean().optional(), paperOn: z.boolean().optional() })
@@ -59,6 +59,7 @@ export const placeIn = z.object({ file: id, at: z.number().min(0).max(1_000_000)
 export const uploadIn = z.object({ kind, name: line(300).min(1), size: z.number().int().positive() })
 const rules = { open: z.boolean(), who: z.array(id).max(500), rightsOk: z.boolean() }
 export const accessIn = z.object({ id, ...rules })
+export const showFilesIn = z.object({ id, kind, on: z.boolean() })
 export const allAccessIn = z.object({ kind, open: z.boolean(), rightsOk: z.boolean() })
 export const fileIn = z.object({
   kind,
