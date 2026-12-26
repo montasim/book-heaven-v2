@@ -157,7 +157,7 @@ export function Door({ invite, book, want, to }: { invite?: Invitation; book?: n
                 <Pill look="go" disabled={!!busy} busy={busy === 'google'} onClick={google}>
                   Continue with Google
                 </Pill>
-                <p className="flex items-center gap-3.5 text-sm text-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or</p>
+                <p className="flex items-center gap-3 text-sm text-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or</p>
               </>
             )}
             <input className="field" type="email" name="email" aria-label="Email" aria-invalid={wrong === 'Check the email'} placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -176,7 +176,7 @@ export function Door({ invite, book, want, to }: { invite?: Invitation; book?: n
   const fan = picks.length ? picks : FAN.map((genre, id) => ({ id, title: '', look: dress({ id, genre, pages: null }) }))
   return (
     <Page className="relative overflow-x-clip">
-      <div className="grid min-h-[calc(100dvh-var(--nav))] grid-cols-[minmax(0,1fr)] place-items-center pt-6 pb-6 tab:pb-10">
+      <div className="grid min-h-[calc(100dvh-var(--nav))] grid-cols-[minmax(0,1fr)] place-items-center pt-6 pb-6 tab:pb-12">
         <div className="spread fold relative grid min-h-[min(600px,74vh)] w-full max-w-[980px] grid-rows-[auto_1fr] tab:grid-rows-none grid-cols-[minmax(0,1fr)] tab:grid-cols-[repeat(2,minmax(0,1fr))]">
           <div className="relative grid h-[210px] place-items-center overflow-hidden rounded-t-[14px] bg-[radial-gradient(circle_at_50%_42%,var(--dawn),transparent_72%)] tab:h-auto tab:rounded-[14px_0_0_14px]">
             {invite?.book ? (
@@ -191,7 +191,7 @@ export function Door({ invite, book, want, to }: { invite?: Invitation; book?: n
               </span>
             )}
           </div>
-          <div aria-live="polite" className="cascade relative grid content-center justify-items-start gap-[26px] px-6 pt-[30px] pb-[34px] tab:px-[clamp(28px,5vw,64px)] tab:py-[54px]">
+          <div aria-live="polite" className="cascade relative grid content-center justify-items-start gap-6 px-6 py-8 tab:px-[clamp(32px,5vw,64px)] tab:py-12">
             <Fragment key={lib.stranger ? String(lib.stranger.asked) : step}>{leaf}</Fragment>
           </div>
         </div>
@@ -202,9 +202,9 @@ export function Door({ invite, book, want, to }: { invite?: Invitation; book?: n
 
 function Title({ children, by }: { children: ReactNode; by?: string }) {
   return (
-    <div className="max-w-full wrap-break-word">
+    <div className="max-w-full wrap-anywhere">
       <h1 className="title-1">{children}</h1>
-      {by && <p className="mt-3 text-[17px] text-soft">{by}</p>}
+      {by && <p className="mt-3 text-base text-soft">{by}</p>}
     </div>
   )
 }
@@ -212,7 +212,7 @@ function Title({ children, by }: { children: ReactNode; by?: string }) {
 function Fine({ children }: { children: string }) {
   const link = 'inline-flex min-h-11 items-center underline decoration-edge underline-offset-3'
   return (
-    <p className="flex flex-wrap items-center gap-x-1 text-[13px] text-soft tab:gap-x-[5px] tab:text-sm">
+    <p className="flex flex-wrap items-center gap-x-1 text-xs text-soft tab:text-sm">
       {children}{' '}
       <Link to="/terms" className={link}>
         Terms
@@ -251,12 +251,12 @@ function Code({ wrong, check, again, change }: { wrong: string; check: (code: st
       <div className="w-full tab:max-w-[340px]">
         {/* one real field over six drawn boxes, so pasting and the phone's own suggestion work */}
         <div className="group relative">
-          <div aria-hidden="true" className={cx('grid grid-cols-6 gap-1.5 tab:gap-2', busy === 'check' && 'animate-pulse', wrong && !code && 'animate-[shake_.4s]')}>
+          <div aria-hidden="true" className={cx('grid grid-cols-6 gap-2 tab:gap-2', busy === 'check' && 'animate-pulse', wrong && !code && 'animate-[shake_.4s]')}>
             {Array.from({ length: 6 }, (_, i) => (
               <span
                 key={i}
                 className={cx(
-                  'grid h-14 place-items-center rounded-2xl border-[1.5px] bg-field text-[26px] tabular-nums transition-[border-color,box-shadow] duration-150 tab:h-[62px]',
+                  'grid h-14 place-items-center rounded-2xl border-[1.5px] bg-field text-xl tabular-nums transition-[border-color,box-shadow] duration-150 tab:h-[62px]',
                   wrong && !code ? 'border-hot' : code[i] ? 'border-acc' : 'border-edge',
                   i === code.length && 'group-focus-within:border-acc group-focus-within:shadow-[0_0_0_3px_var(--tint)]',
                 )}
@@ -277,7 +277,7 @@ function Code({ wrong, check, again, change }: { wrong: string; check: (code: st
             onChange={(e) => type(e.target.value)}
             /* the boxes fill from the left, so typing always goes on at the end */
             onSelect={({ currentTarget: el }) => el.selectionStart === el.selectionEnd && el.selectionStart !== el.value.length && el.setSelectionRange(el.value.length, el.value.length)}
-            className="absolute inset-0 w-full cursor-text bg-transparent text-[16px] text-transparent caret-transparent outline-none selection:bg-transparent"
+            className="absolute inset-0 w-full cursor-text bg-transparent text-base text-transparent caret-transparent outline-none selection:bg-transparent"
           />
         </div>
         {wrong && !code && <p className="mt-3 text-hot">{wrong}</p>}

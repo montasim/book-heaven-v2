@@ -88,7 +88,7 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
   const back = { icon: 'prev', label: 'Previous page', 'aria-disabled': !turn || turn.first, onClick: prev } as const
   const on = { icon: 'next', label: 'Next page', 'aria-disabled': !turn || turn.last, onClick: next } as const
   const sizes = ([-1, 1] as const).map((by) => (
-    <Pill key={by} aria-label={by < 0 ? 'Smaller text' : 'Larger text'} title={by < 0 ? 'Smaller text' : 'Larger text'} aria-disabled={sized(by) === now} className={cx('w-12! px-0! aria-disabled:shadow-none', by < 0 ? 'text-[15px]' : 'text-xl')} onClick={() => resize(by)}>
+    <Pill key={by} aria-label={by < 0 ? 'Smaller text' : 'Larger text'} title={by < 0 ? 'Smaller text' : 'Larger text'} aria-disabled={sized(by) === now} className={cx('w-12! px-0! aria-disabled:shadow-none', by < 0 ? 'text-base' : 'text-lg')} onClick={() => resize(by)}>
       A
     </Pill>
   ))
@@ -112,18 +112,18 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
       still
       /* for hours of reading: a quiet dark page with soft white letters, and nothing bright around it */
       className={cx(
-        'grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden dark:bg-[#141722]/85 dark:[--card:#1f2433] dark:[--ink:#dfe2ea]',
+        'grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden dark:bg-[#141722]/85 dark:[--card:#1f2433] dark:[--ink:#dfe2ea] pt-0!',
         warm && 'bg-[#efe5d1]/70 [--card:#f8efdf] [--fill:#eadcc3] [--ink:#3b2d1c]',
         full ? 'grid-rows-[minmax(0,1fr)] px-0!' : 'grid-rows-[auto_minmax(0,1fr)_auto]',
       )}
     >
       <div className={cx('relative z-3 flex items-center justify-between gap-2 tab:gap-4', full ? cx(fade, OVER, 'top-0 bg-linear-to-b pt-3 pb-6') : 'pt-head')}>
-        <h1 className="line-clamp-2 min-w-0 wrap-anywhere text-[15px] leading-[1.25] font-medium tracking-[-.02em] tab:flex tab:items-baseline tab:gap-3 tab:text-lg tab:leading-[1.4]">
+        <h1 className="line-clamp-2 min-w-0 wrap-anywhere text-base leading-tight font-medium tab:flex tab:items-baseline tab:gap-3 tab:text-base tab:leading-normal">
           <span className="tab:truncate">{item.title}</span>
           <small className="hidden min-w-0 text-sm font-normal tracking-normal text-soft tab:block tab:truncate">{chapter}</small>
         </h1>
-        <div className="flex flex-none gap-1.5 tab:gap-2.5">
-          <div className="flex gap-2.5 max-tab:hidden">
+        <div className="flex flex-none gap-2 tab:gap-2">
+          <div className="flex gap-2 max-tab:hidden">
             {sizes}
             {views}
           </div>
@@ -132,7 +132,7 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
               Aa
             </Pill>
             {menu && (
-              <div className="raise absolute top-[58px] right-0 z-5 flex gap-1.5 rounded-[32px] p-2">
+              <div className="raise absolute top-[58px] right-0 z-5 flex gap-2 rounded-[32px] p-2">
                 {sizes}
                 {views}
               </div>
@@ -143,7 +143,7 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
         </div>
       </div>
 
-      <div className={cx('grid min-h-0 grid-cols-[minmax(0,1fr)] items-center justify-center', full ? 'relative' : 'gap-[22px] pt-3 tab:pt-5 tab:grid-cols-[56px_minmax(0,1240px)_56px]')}>
+      <div className={cx('grid min-h-0 grid-cols-[minmax(0,1fr)] items-center justify-center', full ? 'relative' : 'gap-6 pt-3 tab:pt-6 tab:grid-cols-[56px_minmax(0,1240px)_56px]')}>
         <Turn {...back} className={cx('max-tab:hidden', full && cx(fade, SIDE, 'left-4'))} />
         <div
           className={cx('spread relative size-full [--pad:24px] tab:[--pad:clamp(28px,4.4vw,64px)]', !flat && 'fold', full ? 'rounded-none! shadow-none!' : 'tab:max-h-[860px]', 'text-ink')}
@@ -160,7 +160,7 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
         <Turn {...on} className={cx('max-tab:hidden', full && cx(fade, SIDE, 'right-4'))} />
       </div>
 
-      <div className={cx('flex items-center gap-3 text-soft tabular-nums tab:gap-5', full ? cx(fade, OVER, 'bottom-0 bg-linear-to-t pt-6 pb-3') : 'mx-auto w-full max-w-[1240px] pt-2.5 pb-3.5 tab:pt-5 tab:pb-[30px]')}>
+      <div className={cx('flex items-center gap-3 text-soft tabular-nums tab:gap-6', full ? cx(fade, OVER, 'bottom-0 bg-linear-to-t pt-6 pb-3') : 'mx-auto w-full max-w-[1240px] pt-2 pb-3 tab:pt-6 tab:pb-8')}>
         <Turn {...back} className="text-ink tab:hidden" />
         <input
           type="range"

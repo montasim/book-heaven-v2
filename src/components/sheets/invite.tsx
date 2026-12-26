@@ -25,7 +25,7 @@ export function InviteSheet() {
           else setBusy(false)
         }}
       >
-        <div className="grid gap-3.5">
+        <div className="grid gap-3">
           <Field label="Name">
             <input className="field" type="text" autoComplete="off" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>

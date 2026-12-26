@@ -15,7 +15,7 @@ export function Permit({ value: a, onChange }: { value: Access; onChange: (a: Pa
   const [adding, setAdding] = useState(false)
   return (
     <>
-      <div role="group" aria-label="Who can open it" className="grid grid-cols-2 gap-3.5">
+      <div role="group" aria-label="Who can open it" className="grid grid-cols-2 gap-3">
         {([[true, 'Everyone', 'online'], [false, 'People I choose', 'lock']] as const).map(([open, label, icon]) => (
           <button
             key={label}
@@ -27,7 +27,7 @@ export function Permit({ value: a, onChange }: { value: Access; onChange: (a: Pa
               /* everyone is more than was agreed to before */
               onChange({ open, draft: false, ...(open && { rightsOk: false }) })
             }}
-            className={cx('grid justify-items-start gap-3 rounded-[22px] px-4 py-3.5 text-left text-base font-medium tab:px-5 tab:py-[18px] tab:text-[17px]', a.open === open ? 'bg-tint shadow-[inset_0_0_0_2px_var(--acc)]' : 'shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-fill')}
+            className={cx('grid justify-items-start gap-3 rounded-[22px] px-4 py-3 text-left text-base font-medium tab:px-5 tab:py-4 tab:text-base', a.open === open ? 'bg-tint shadow-[inset_0_0_0_2px_var(--acc)]' : 'shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-fill')}
           >
             <Icon name={icon} className="size-[22px] text-acc tab:size-[26px]" />
             {label}
@@ -40,8 +40,8 @@ export function Permit({ value: a, onChange }: { value: Access; onChange: (a: Pa
             {people.map((p) => {
               const on = a.who.includes(p.id)
               return (
-                <button key={p.id} id={`person-${p.id}`} type="button" aria-pressed={on} onClick={() => onChange({ who: on ? a.who.filter((x) => x !== p.id) : [...a.who, p.id] })} className={cx('relative grid justify-items-center gap-[7px] rounded-[20px] px-1 py-2.5 text-sm tab:w-20', on ? 'bg-tint font-medium' : 'hover:bg-fill')}>
-                  <Face name={p.name} color={p.c} className="size-[54px] text-[15px]" />
+                <button key={p.id} id={`person-${p.id}`} type="button" aria-pressed={on} onClick={() => onChange({ who: on ? a.who.filter((x) => x !== p.id) : [...a.who, p.id] })} className={cx('relative grid justify-items-center gap-2 rounded-[20px] px-1 py-2 text-sm tab:w-20', on ? 'bg-tint font-medium' : 'hover:bg-fill')}>
+                  <Face name={p.name} color={p.c} className="size-[54px] text-base" />
                   <span className="max-w-full truncate px-1">{first(p.name)}</span>
                   {on && (
                     <span className="absolute top-1.5 left-[calc(50%+9px)] grid size-6 place-items-center rounded-full bg-acc text-card">
@@ -51,7 +51,7 @@ export function Permit({ value: a, onChange }: { value: Access; onChange: (a: Pa
                 </button>
               )
             })}
-            <button type="button" aria-expanded={adding} onClick={() => { setAdding(!adding); onChange({ draft: false }) }} className={cx('grid justify-items-center gap-[7px] rounded-[20px] px-1 py-2.5 text-sm tab:w-20', adding ? 'bg-tint font-medium' : 'hover:bg-fill')}>
+            <button type="button" aria-expanded={adding} onClick={() => { setAdding(!adding); onChange({ draft: false }) }} className={cx('grid justify-items-center gap-2 rounded-[20px] px-1 py-2 text-sm tab:w-20', adding ? 'bg-tint font-medium' : 'hover:bg-fill')}>
               <span className="grid size-[54px] place-items-center rounded-full bg-fill text-acc">
                 <Icon name="plus" />
               </span>
@@ -73,7 +73,7 @@ export function Permit({ value: a, onChange }: { value: Access; onChange: (a: Pa
         </>
       )}
       {(a.open || a.who.length > 0) && (
-        <label className="flex min-h-12 items-center gap-3.5 text-base">
+        <label className="flex min-h-12 items-center gap-3 text-base">
           I have the right to share this
           <Switch checked={a.rightsOk} onChange={() => onChange({ rightsOk: !a.rightsOk })} />
         </label>
@@ -114,7 +114,7 @@ function Invite({ onDraft, onPick }: { onDraft: (draft: boolean) => void; onPick
     <div
       role="group"
       aria-label="Invite someone"
-      className="grid animate-[rise_.3s_var(--soften)] items-end gap-3.5 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto]"
+      className="grid animate-[rise_.3s_var(--soften)] items-end gap-3 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto]"
       onKeyDown={(e) => {
         if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return
         /* the form around it must not be sent */

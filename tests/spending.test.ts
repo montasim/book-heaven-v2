@@ -36,8 +36,10 @@ describe('sums', () => {
     const s = see(books, 'month')
     expect(s.left).toBe(-15_50)
     expect(s.cols.at(-1)?.over).toBe(true)
-    expect(s.pile.height).toBeGreaterThan(s.limitAt!.pile)
-    expect(s.pile.height).toBeLessThan(100)
+    /* the highest column passes the line of the limit */
+    expect(s.cols.at(-1)!.height / 100).toBeGreaterThan(s.limitAt!)
+    /* the newest book stands first */
+    expect(s.bought).toEqual([books[1], books[0]])
     expect(leftNow(books, today, 100_00)).toBe(-15_50)
     expect(see(books, 'year').cols.at(-1)?.over).toBe(false)
   })
@@ -45,15 +47,15 @@ describe('sums', () => {
     const s = see([book('2026-12-01', 80_00)], 'month', null, 0)
     expect(s.limitAt).toBeNull()
     expect(s.cols.at(-1)?.over).toBe(false)
-    expect(s.pile.height).toBeLessThan(100)
   })
-  it('lays the last book there when nothing was bought', () => {
+  it('puts the last book there when nothing was bought', () => {
     const s = see([book('2026-10-01', 10_00), book('2026-11-30', 250_00)], 'month')
     expect(s.figure).toBe(0)
     expect(s.ago).toBe(25)
-    expect(s.pile.books).toHaveLength(1)
-    expect(s.pile.height).toBeLessThan(100)
-    expect(see([book('2026-10-01', 10_00)], 'month', 10).pile.books).toHaveLength(0)
+    expect(s.bought).toHaveLength(1)
+    expect(see([book('2026-10-01', 10_00)], 'month', 10).bought).toHaveLength(0)
+    /* a column that is not there: the newest */
+    expect(see([book('2026-10-01', 10_00)], 'month', 99).isNow).toBe(true)
   })
   it('adds up all years', () => {
     const s = see([book('2024-03-01', 10_10), book('2025-03-01', 20_20, { kind: 'store', mark: 'unread' }), book('2026-03-01', null)], 'life', 4)
@@ -68,7 +70,7 @@ describe('sums', () => {
     for (const by of ['day', 'week', 'month', 'year', 'life'] as const) {
       const s = see([], by)
       expect(s.figure).toBe(0)
-      expect(s.pile).toMatchObject({ books: [], height: 0 })
+      expect(s.bought).toEqual([])
       expect(s.cols.every((c) => c.height === 0)).toBe(true)
     }
   })

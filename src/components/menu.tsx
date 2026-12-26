@@ -24,5 +24,5 @@ export function useMenu() {
   }, [open])
   return { open, setOpen, box, close }
 }
-export const MENU = 'raise absolute top-14 right-0 flex animate-[rise_.22s_var(--soften)] flex-col gap-0.5 rounded-[26px] p-1.5 [--from:-8px]'
-export const ROW = 'flex h-11 flex-none items-center gap-3 rounded-[20px] px-3.5 transition-colors'
+export const MENU = 'raise absolute top-14 right-0 flex animate-[rise_.22s_var(--soften)] flex-col gap-0.5 rounded-[26px] p-2 [--from:-8px]'
+export const ROW = 'flex h-11 flex-none items-center gap-3 rounded-[20px] px-4 transition-colors'

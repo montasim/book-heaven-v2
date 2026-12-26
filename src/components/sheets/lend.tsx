@@ -8,7 +8,7 @@ import { day, iso, reminderDay, short } from '#/lib/dates.ts'
 import type { IconName } from '#/lib/icons.ts'
 import { email as emailIn } from '#/lib/inputs.ts'
 
-const face = 'size-[58px] text-xl tab:size-[86px] tab:text-[28px] !font-normal'
+const face = 'size-[58px] text-lg tab:size-[86px] tab:text-xl !font-normal'
 const none = 'bg-fill text-soft shadow-[inset_0_0_0_1.5px_var(--edge)]'
 
 export function LendSheet(props: { book?: number; who?: number }) {
@@ -44,7 +44,7 @@ export function LendSheet(props: { book?: number; who?: number }) {
 
   return (
     <Sheet label="Lend a book" onClose={close}>
-      <div className="grid grid-cols-[58px_minmax(0,1fr)_58px] items-center gap-2.5 pt-[30px] tab:grid-cols-[86px_minmax(0,1fr)_86px] tab:gap-[18px] tab:pt-0 tab:pr-10">
+      <div className="grid grid-cols-[58px_minmax(0,1fr)_58px] items-center gap-2 pt-8 tab:grid-cols-[86px_minmax(0,1fr)_86px] tab:gap-4 tab:pt-0 tab:pr-10">
         {b ? (
           <button type="button" aria-label={`${b.title}, choose another book`} onClick={() => setBook(undefined)}>
             <Cover look={b.look} />
@@ -54,11 +54,11 @@ export function LendSheet(props: { book?: number; who?: number }) {
         )}
         <div className="relative mx-3.5 h-[92px] before:absolute before:inset-x-0 before:top-[27px] before:h-0.5 before:bg-acc before:opacity-35 tab:mx-7 tab:before:top-[30px]">
           {steps.map(([x, icon, what, word]) => (
-            <div key={word} className="absolute top-2 grid -translate-x-1/2 justify-items-center gap-1.5 text-center text-sm leading-tight whitespace-nowrap" style={{ left: `${x}%` }}>
+            <div key={word} className="absolute top-2 grid -translate-x-1/2 justify-items-center gap-2 text-center text-sm leading-tight whitespace-nowrap" style={{ left: `${x}%` }}>
               <Bead icon={icon} off className="size-[38px] tab:size-11 [&_svg]:size-4" />
               <span>
                 <b className="block font-medium">{what}</b>
-                <small className="hidden text-[13px] text-soft tab:block">{word}</small>
+                <small className="hidden text-sm text-soft tab:block">{word}</small>
               </span>
             </div>
           ))}
@@ -67,19 +67,19 @@ export function LendSheet(props: { book?: number; who?: number }) {
       </div>
 
       {b && who != null && (
-        <p className="-mt-2 leading-[1.25] tracking-[-.02em] break-words text-soft">
+        <p className="-mt-2 leading-tight break-words text-soft">
           {b.title} to {person?.name ?? (name.trim() || 'New reader')}
           <br />
           {person?.email ?? email.trim()}
         </p>
       )}
       {!b && (
-        <div className="grid min-w-0 gap-3.5">
+        <div className="grid min-w-0 gap-3">
           <div className="relative">
             <Icon name="search" className="pointer-events-none absolute top-3.5 left-[18px] size-5 text-soft" />
             <input aria-label="Find a book" className="raise h-12 w-full rounded-3xl pr-5 pl-12 text-base" autoComplete="off" placeholder="Which book?" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <div className="flex gap-3.5 -mx-1.5 -mb-4 overflow-x-auto px-1.5 pt-1.5 pb-8 [scrollbar-width:thin]">
+          <div className="flex gap-3 -mx-2 -mb-4 overflow-x-auto px-2 pt-2 pb-8 [scrollbar-width:thin]">
             {v.here
               .filter((x) => `${x.title} ${x.author}`.toLowerCase().includes(q.trim().toLowerCase()))
               .map((x) => (
@@ -97,7 +97,7 @@ export function LendSheet(props: { book?: number; who?: number }) {
             .filter((p) => !p.gone)
             .map((p) => (
               <Who key={p.id} on={who === p.id} onClick={() => setWho(p.id)} name={first(p.name)}>
-                <Face name={p.name} color={p.c} className="size-[54px] text-[15px]" />
+                <Face name={p.name} color={p.c} className="size-[54px] text-base" />
               </Who>
             ))}
           <Who on={isNew} onClick={() => setWho('new')} name="New">
@@ -107,7 +107,7 @@ export function LendSheet(props: { book?: number; who?: number }) {
           </Who>
         </div>
         {isNew && (
-          <div className="grid gap-3.5 tab:grid-cols-2">
+          <div className="grid gap-3 tab:grid-cols-2">
             <Field label="Name">
               <input className="field" autoComplete="off" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
@@ -141,7 +141,7 @@ export function LendSheet(props: { book?: number; who?: number }) {
 
 function Who({ on, name, onClick, children }: { on: boolean; name: string; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cx('grid justify-items-center gap-[7px] rounded-[20px] px-1 py-2.5 text-sm tab:w-20', on ? 'bg-tint font-medium' : 'hover:bg-fill')}>
+    <button type="button" aria-pressed={on} onClick={onClick} className={cx('grid justify-items-center gap-2 rounded-[20px] px-1 py-2 text-sm tab:w-20', on ? 'bg-tint font-medium' : 'hover:bg-fill')}>
       {children}
       <span className="max-w-full truncate">{name}</span>
     </button>

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { Only, useApp } from '#/components/app.tsx'
 import { type Access, Permit, unsaid } from '#/components/permit.tsx'
 import { SeriesFields } from '#/components/series-fields.tsx'
-import { Bar, Bead, Cover, Field, Icon, Page, Pill, Switch, cx } from '#/components/ui.tsx'
+import { Bar, Bead, Cover, Field, Icon, Page, Pill, Switch, TALL, cx } from '#/components/ui.tsx'
 import { saveFile } from '#/lib/actions.ts'
 import { dress } from '#/lib/art.ts'
 import { type Info, fileInfo, sameBook, titleFromName } from '#/lib/fileinfo.ts'
@@ -130,22 +130,22 @@ function Upload() {
     <Page warm={needsOwner(lib, v)}>
       <Keep when={!!sent || Object.keys(typed).length > 0} done={done} title={sending ? 'Stop the upload?' : 'Leave without saving?'} />
       <Bar>
-        <h1 className="title-2 truncate">{editKind ? 'Edit' : (target?.title ?? 'Upload')}</h1>
+        <h1 className={cx('title-1 truncate pb-1', target && TALL.test(target.title) && 'leading-normal!')}>{editKind ? 'Edit' : (target?.title ?? 'Upload')}</h1>
       </Bar>
       {!kind ? (
-        <div className="enter flex flex-col items-center justify-center gap-[22px] pt-5 pb-10 tab:min-h-[calc(100dvh-var(--nav)-80px)] tab:flex-row tab:gap-[clamp(24px,6vw,90px)] tab:pb-[50px]">
+        <div className="enter flex flex-col items-center justify-center gap-6 pt-6 pb-12 tab:flex-row tab:gap-split">
           {KINDS.filter((k) => !search.kind || k === search.kind).map((k) => (
             <Zone key={k} kind={k} onFile={(f) => choose(f, k)} />
           ))}
         </div>
       ) : (
-        <div className="enter mx-auto grid max-w-[1160px] items-start gap-[26px] pt-[clamp(16px,4vh,40px)] pb-10 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] tab:gap-[clamp(30px,6vw,96px)]">
-          <div className="grid justify-items-center gap-[22px] tab:sticky tab:top-[calc(var(--nav)+4px)] tab:gap-[34px]" style={{ '--glow': look.c } as React.CSSProperties}>
+        <div className="enter grid items-start gap-6 pt-6 pb-12 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] tab:gap-split">
+          <div className="grid justify-items-center gap-6 tab:sticky tab:top-[calc(var(--nav)+24px)]" style={{ '--glow': look.c } as React.CSSProperties}>
             <div className="glow relative grid place-items-center">
               <Cover look={look} title={form.title || 'Title'} author={form.author} className={cx('w-[130px] shadow-[0_4px_10px_rgb(var(--sh)/.16),0_60px_80px_-36px_rgb(var(--sh)/calc(.55*var(--k)))] tab:w-[min(250px,34vh)]', sending && 'animate-[float_3.2s_ease-in-out_infinite]')} />
               {free && !look.img && <Pill icon="shuffle" label="Change cover" className="absolute -right-5 bottom-[18px]" onClick={() => set({ skin: (form.skin ?? book!.id) + 1 })} />}
             </div>
-            <div className="raise relative flex w-full max-w-[380px] items-center gap-3.5 rounded-[34px] py-2.5 pr-3 pl-2.5">
+            <div className="raise relative flex w-full max-w-[380px] items-center gap-3 rounded-[34px] p-2 pr-3">
               <span className="relative">
                 <Bead icon={KIND_ICON[kind]} />
                 {sent?.key && (
@@ -182,14 +182,14 @@ function Upload() {
             </div>
           </div>
           <form
-            className="grid w-full max-w-[560px] gap-5"
+            className="grid w-full max-w-[560px] gap-6"
             onSubmit={(e) => {
               e.preventDefault()
               void save()
             }}
           >
             {twin && (
-              <label className="flex min-h-16 items-center gap-3.5">
+              <label className="flex min-h-16 items-center gap-3">
                 <Cover look={twin.look} className="w-9 flex-none rounded-[2px_4px_4px_2px] [&_svg]:hidden" />
                 <span className="min-w-0">
                   <b className="block font-medium">On your shelf</b>
@@ -198,7 +198,7 @@ function Upload() {
                 <Switch checked={linked} onChange={() => setLinked(!linked)} />
               </label>
             )}
-            <div className="grid grid-cols-2 gap-x-2.5 gap-y-3.5 tab:gap-x-3.5 tab:gap-y-4">
+            <div className="grid grid-cols-2 gap-3">
               {free && (
                 <>
                   {/* the fields must not vanish while a title is being typed that happens to match */}
@@ -210,14 +210,14 @@ function Upload() {
                   </Field>
                   <SeriesFields series={form.series} part={form.part} onChange={set} />
                   <Field label="Subject">
-                    <select className="field pick [--px:18px]" value={form.genre} onChange={(e) => set({ genre: GENRES.find((g) => g === e.target.value) })}>
+                    <select className="field pick" value={form.genre} onChange={(e) => set({ genre: GENRES.find((g) => g === e.target.value) })}>
                       {GENRES.map((g) => <option key={g}>{g}</option>)}
                     </select>
                   </Field>
                 </>
               )}
               <Field label="Language">
-                <select className="field pick [--px:18px]" value={form.lang} onChange={(e) => set({ lang: LANGS.find((l) => l === e.target.value) })}>
+                <select className="field pick" value={form.lang} onChange={(e) => set({ lang: LANGS.find((l) => l === e.target.value) })}>
                   {LANGS.map((l) => <option key={l}>{l}</option>)}
                 </select>
               </Field>
@@ -228,7 +228,7 @@ function Upload() {
               )}
             </div>
             <Field label="About">
-              <textarea className="field block h-auto resize-none rounded-[22px] py-3 leading-[1.45]" rows={2} maxLength={2000} value={form.about} onChange={(e) => set({ about: e.target.value })} />
+              <textarea className="field block h-auto resize-none rounded-[22px] py-3 leading-normal" rows={2} maxLength={2000} value={form.about} onChange={(e) => set({ about: e.target.value })} />
             </Field>
             <Permit value={form} onChange={set} />
             <div className="flex flex-wrap items-center gap-3">
@@ -264,16 +264,16 @@ function Zone({ kind, onFile }: { kind: FileKind; onFile: (f?: File) => void }) 
         onFile(e.dataTransfer.files[0])
       }}
       className={cx(
-        'relative grid w-[min(300px,100%)] place-content-center justify-items-center gap-2.5 bg-card shadow-[0_50px_80px_-44px_rgb(var(--sh)/calc(.6*var(--k)))] outline-[1.5px] -outline-offset-16 outline-dashed transition-transform duration-300 ease-out hover:-translate-y-1 has-focus-visible:outline-[2.5px] has-focus-visible:outline-acc has-focus-visible:outline-solid',
+        'relative grid w-[min(300px,100%)] place-content-center justify-items-center gap-2 bg-card shadow-[0_50px_80px_-44px_rgb(var(--sh)/calc(.6*var(--k)))] outline-[1.5px] -outline-offset-16 outline-dashed transition-transform duration-300 ease-out hover:-translate-y-1 has-focus-visible:outline-[2.5px] has-focus-visible:outline-acc has-focus-visible:outline-solid',
         kind === 'ebook' ? 'h-[290px] rounded-[36px] tab:h-[min(480px,62vh)] tab:w-[min(380px,40vw)]' : 'aspect-square rounded-full tab:w-[min(460px,42vw,64vh)]',
         over ? '-translate-y-1 bg-tint outline-acc' : 'outline-edge',
       )}
     >
       <input type="file" accept={accept(kind)} className="sr-only" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = '' }} />
-      <Icon name={KIND_ICON[kind]} className={cx(over ? 'animate-[dip_.7s_ease-in-out_infinite]' : 'animate-[float_5s_ease-in-out_infinite]', 'size-[52px] stroke-[1] text-acc tab:mb-2.5 tab:size-[76px]')} />
-      <b className="text-[28px] font-light tracking-[-.03em]">{KIND_WORD[kind]}</b>
-      <small className="mb-3.5 text-[15px] text-soft">{kind === 'ebook' ? 'EPUB, PDF' : 'MP3, M4B'}</small>
-      <span className="inline-flex h-12 items-center gap-[9px] rounded-3xl bg-acc px-5 font-medium text-onacc shadow-[0_8px_20px_-6px_color-mix(in_srgb,var(--acc)_60%,transparent)]">
+      <Icon name={KIND_ICON[kind]} className={cx(over ? 'animate-[dip_.7s_ease-in-out_infinite]' : 'animate-[float_5s_ease-in-out_infinite]', 'size-[52px] stroke-[1] text-acc tab:mb-2 tab:size-[76px]')} />
+      <b className="text-xl font-light ">{KIND_WORD[kind]}</b>
+      <small className="mb-3 text-base text-soft">{kind === 'ebook' ? 'EPUB, PDF' : 'MP3, M4B'}</small>
+      <span className="inline-flex h-12 items-center gap-2 rounded-3xl bg-acc px-5 font-medium text-onacc shadow-[0_8px_20px_-6px_color-mix(in_srgb,var(--acc)_60%,transparent)]">
         <Icon name="up" />
         Choose file
       </span>

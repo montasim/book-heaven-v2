@@ -2,7 +2,6 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import type { CSSProperties } from 'react'
 import { z } from 'zod'
 import { useApp } from '#/components/app.tsx'
-import { Logo } from '#/components/logo.tsx'
 import { Out, Shelf } from '#/components/shelf.tsx'
 import { Subjects } from '#/components/subjects.tsx'
 import { Cover, Icon, Page, cx } from '#/components/ui.tsx'
@@ -30,34 +29,23 @@ function Screen() {
   const subjects = shelves(items).map((s) => ({ genre: s.genre, n: s.books.length + (s.front ? 1 : 0) }))
   const over = v.own && month(v.paper, lib.budget!, lib.today).over
   return (
-    <Page warm={over || v.items.some((b) => b.late)} className="flex flex-col pb-head">
+    <Page warm={over || v.items.some((b) => b.late)} className="pb-12">
       <h1 className="sr-only">{NAME}</h1>
       {subjects.length > 2 && <Subjects all={subjects} total={items.length} to={(genre) => ({ genre, ...choice })} />}
       <Shelf items={items} choice={choice} />
       <Out items={items} />
       {v.own && v.items.length > 0 && <OwnerTiles />}
-      {!v.own && (
-        /* at the bottom of the window when there are few books */
-        <footer className="mt-auto flex items-center justify-between gap-4 border-t border-line pt-4">
-          <Logo className="text-[17px] max-tab:[&>span]:hidden" />
-          <nav aria-label="More" className="flex gap-x-6 text-[14px] text-soft *:flex *:min-h-11 *:items-center *:transition-colors *:hover:text-ink">
-            <Link to="/books">All books</Link>
-            <Link to="/terms">Terms</Link>
-            <Link to="/privacy">Privacy</Link>
-          </nav>
-        </footer>
-      )}
     </Page>
   )
 }
 
-const tile = 'raise relative flex h-44 justify-between gap-4 overflow-hidden rounded-[30px] px-[18px] py-5 transition-transform duration-300 ease-out hover:-translate-y-1 tab:h-[clamp(188px,23vh,226px)] tab:items-center tab:rounded-[40px] tab:px-[22px] tab:py-0'
+const tile = 'raise relative flex h-44 justify-between gap-4 overflow-hidden rounded-[30px] px-4 py-6 transition-transform duration-300 ease-out hover:-translate-y-1 tab:h-[clamp(188px,23vh,226px)] tab:items-center tab:rounded-[40px] tab:px-6 tab:py-0'
 
 function Big({ n, children, hot }: { n: string | number; children: string; hot?: boolean }) {
   return (
     <span>
-      <span className={cx('figure block', String(n).length > 5 ? 'text-[30px] max-[375px]:text-[24px]' : 'text-[46px]', String(n).length > 6 ? 'tab:text-[clamp(30px,3.6vw,50px)]' : 'tab:text-[clamp(44px,5.6vw,78px)]', hot && 'text-hot')}>{n}</span>
-      <span className="mt-1.5 block text-[15px] text-soft tab:mt-2.5 tab:text-[16px]">{children}</span>
+      <span className={cx('title-1 block', String(n).length > 5 && 'max-tab:text-xl', hot && 'text-hot')}>{n}</span>
+      <span className="mt-2 block text-sm text-soft tab:text-base">{children}</span>
     </span>
   )
 }
@@ -87,14 +75,14 @@ function OwnerTiles() {
   const m = lately(v.paper, lib.budget!, lib.today)
   const unread = v.items.filter((b) => b.own!.mark === 'unread')
   return (
-    <div className="grid grid-cols-2 gap-3.5 tab:gap-[clamp(16px,2.4vw,34px)]">
-      <Link to="/spending" search={{ by: m.by === 'month' ? undefined : m.by }} className={cx(tile, 'lap:px-[26px]')}>
+    <div className="grid grid-cols-2 gap-3 tab:gap-6">
+      <Link to="/spending" search={{ by: m.by === 'month' ? undefined : m.by }} className={cx(tile, 'lap:px-6')}>
         {lib.budget || m.spent ? (
           <Big n={cash(lib.budget ? Math.abs(m.left) : m.spent, lib.site.currency)} hot={m.over}>
             {!lib.budget ? { month: 'spent this month', year: 'spent this year', life: 'spent so far' }[m.by] : m.over ? 'over this month' : 'left this month'}
           </Big>
         ) : (
-          <span className="grid gap-4 self-center text-[16px] font-medium">
+          <span className="grid gap-4 self-center text-base font-medium">
             <Icon name="spend" className="size-[30px] stroke-[1.4] text-acc tab:size-[42px] tab:stroke-[1.2]" />
             Spending
           </span>
@@ -110,7 +98,7 @@ function OwnerTiles() {
           {!!lib.budget && <em className="absolute inset-x-0 border-t-[1.5px] border-dashed border-edge" style={{ bottom: `${m.limit}%` }} />}
         </span>
       </Link>
-      <Link to="/books" search={{ show: 'unread' }} className={cx(tile, 'lap:px-[26px]')}>
+      <Link to="/books" search={{ show: 'unread' }} className={cx(tile, 'lap:px-6')}>
         <Big n={unread.length}>to read</Big>
         <Fan books={unread} subjects={['Novels & Stories', 'Quran & Prayer', 'Self-Help', 'Career & Business']} />
       </Link>

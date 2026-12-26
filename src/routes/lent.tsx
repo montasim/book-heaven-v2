@@ -19,7 +19,7 @@ export const Route = createFileRoute('/lent')({
   ),
 })
 
-const ROW = 'grid grid-cols-[86px_minmax(0,1fr)_auto] items-center gap-x-4 lap:grid-cols-[86px_190px_minmax(0,1fr)_84px_104px] lap:gap-x-7'
+const ROW = 'grid grid-cols-[86px_minmax(0,1fr)_auto] items-center gap-x-4 lap:grid-cols-[86px_190px_minmax(0,1fr)_84px_104px] lap:gap-x-6'
 
 function Lent() {
   const { lib, v, open } = useApp()
@@ -36,7 +36,7 @@ function Lent() {
         <Count n={v.out.length}>lent</Count>
       </Bar>
       {v.out.length ? (
-        <div className="cascade mx-auto max-w-[1120px] pt-3 pb-2.5 lap:pb-0">
+        <div className="cascade pt-6 pb-2 lap:pb-0">
           <div className={ROW} aria-hidden="true">
             <div className="relative col-span-full h-[30px] text-sm text-soft *:absolute *:-translate-x-1/2 *:whitespace-nowrap lap:col-span-1 lap:col-start-3">
               {ticks.map((t) => (
@@ -56,7 +56,7 @@ function Lent() {
       ) : (
         <Empty scene="home" title="Every book is home" />
       )}
-      <div className="mx-auto flex max-w-[1120px] flex-wrap gap-x-7 gap-y-[18px] border-t border-line pt-[26px] pb-8 tab:gap-x-11 tab:gap-y-5">
+      <div className="flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-6 pb-12 tab:gap-x-12">
         {lib.people.filter((p) => !p.gone).map((p) => (
           <Reader key={p.id} person={p} />
         ))}
@@ -90,13 +90,13 @@ function LoanRow({ loan, x }: { loan: Loan; x: (day: number) => number }) {
     <div className={cx(ROW, 'border-t border-line pt-4 pb-2 lap:h-[clamp(92px,13.4vh,130px)] lap:py-0')}>
       <Link to="/books/$id" params={{ id: String(b.id) }} aria-label={describe(b)} className="relative row-span-2 h-[76px] w-[86px] lap:row-span-1">
         <Cover look={b.look} className="w-[50px]" />
-        <Face name={p.name} color={p.c} className="absolute right-0 -bottom-0.5 size-[46px] border-3 border-field text-[15px]" />
+        <Face name={p.name} color={p.c} className="absolute right-0 -bottom-0.5 size-[46px] border-3 border-field text-base" />
       </Link>
       <div className="min-w-0">
-        <b className="block text-[19px] font-medium tracking-[-.02em]">{p.name}</b>
-        <small className="block text-[15px] leading-[1.3] text-soft">{b.title}</small>
+        <b className="block text-lg font-medium ">{p.name}</b>
+        <small className="block text-sm text-soft">{b.title}</small>
       </div>
-      <div role="img" aria-label={`Lent ${short(out)}, due ${short(due)}`} className="relative col-span-full row-start-3 mt-1.5 h-[52px] lap:col-span-1 lap:row-start-auto lap:mt-0 lap:h-full">
+      <div role="img" aria-label={`Lent ${short(out)}, due ${short(due)}`} className="relative col-span-full row-start-3 mt-2 h-[52px] lap:col-span-1 lap:row-start-auto lap:mt-0 lap:h-full">
         <i className="absolute inset-y-0 w-[1.5px] bg-ink opacity-28" style={at(lib.today)} />
         <span className={cx(date, '-ml-6 -translate-x-full')} style={at(out)}>
           {short(out)}
@@ -114,9 +114,9 @@ function LoanRow({ loan, x }: { loan: Loan; x: (day: number) => number }) {
           {short(due)}
         </span>
       </div>
-      <div className={cx('col-start-2 row-start-2 text-[15px] font-medium lap:col-start-auto lap:row-start-auto lap:font-normal', days.late && 'text-hot')}>
-        <span className="lap:block lap:text-[42px] lap:leading-[.95] lap:font-light lap:tracking-[-.05em]">{days.n}</span>
-        <small className={cx('ml-1 text-[15px] lap:mt-1 lap:ml-0 lap:block lap:text-sm lap:leading-[1.3]', !days.late && 'text-soft')}>{days.unit}</small>
+      <div className={cx('col-start-2 row-start-2 text-sm font-medium lap:col-start-auto lap:row-start-auto lap:font-normal', days.late && 'text-hot')}>
+        <span className="lap:block lap:text-xl lap:font-light lap:tracking-[-.05em]">{days.n}</span>
+        <small className={cx('ml-1 text-sm lap:mt-1 lap:ml-0 lap:block', !days.late && 'text-soft')}>{days.unit}</small>
       </div>
       <Pill
         aria-label={`${b.title} is back`}
@@ -138,7 +138,7 @@ function Reader({ person: p }: { person: Person }) {
   const { lib, v, run } = useApp()
   const [busy, setBusy] = useState(false)
   return (
-    <div className="flex items-center gap-3 leading-[1.3]">
+    <div className="flex items-center gap-3 leading-tight">
       <Face name={p.name} color={p.c} />
       <span>
         <b className="block font-medium">{p.name}</b>
@@ -150,7 +150,7 @@ function Reader({ person: p }: { person: Person }) {
           icon="bin"
           label={`Remove ${p.name}`}
           busy={busy}
-          className="-ml-1.5"
+          className="-ml-2"
           onClick={async () => {
             setBusy(true)
             await run(removePerson({ data: { id: p.id } }))

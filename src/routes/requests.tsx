@@ -30,7 +30,7 @@ function Requests() {
         </Bar>
       )}
       {v.asks.length ? (
-        <div className="cascade mx-auto max-w-[1120px] pt-[22px] pb-10">
+        <div className="cascade pt-2 pb-12">
           {v.asks.map((a) => (
             <Row key={a.id} ask={a} />
           ))}
@@ -87,22 +87,22 @@ function Row({ ask }: { ask: Ask }) {
   const no = say.no ?? `Say no to ${name}`
 
   return (
-    <div className="grid min-h-[clamp(104px,14vh,136px)] grid-cols-[86px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 border-b border-line py-[18px] last:border-b-0 tab:grid-cols-[86px_minmax(0,1fr)_minmax(0,1fr)_190px] tab:gap-x-7 tab:py-0">
+    <div className="grid min-h-[clamp(104px,14vh,136px)] grid-cols-[86px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 border-b border-line py-4 last:border-b-0 tab:grid-cols-[86px_minmax(0,1fr)_minmax(0,1fr)_190px] tab:gap-x-6 tab:py-0">
       <div className="relative row-span-2 h-[76px] w-[86px] tab:row-span-1">
         {join ? (
-          <Face name={name} color={NEW_FACE} className="mt-1.5 ml-2 size-16 text-xl" />
+          <Face name={name} color={NEW_FACE} className="mt-2 ml-2 size-16 text-lg" />
         ) : (
           <>
             {b && <Cover look={b.look} className="w-[50px]" />}
-            <Face name={name} color={p?.c} className="absolute right-0 -bottom-0.5 size-[46px] border-3 border-field text-[15px]" />
+            <Face name={name} color={p?.c} className="absolute right-0 -bottom-0.5 size-[46px] border-3 border-field text-base" />
           </>
         )}
       </div>
       <div className="min-w-0 break-words">
-        <b className="block text-[19px] font-medium tracking-[-.02em]">{name}</b>
-        <small className="block text-[15px] text-soft">{join ? ask.email : [b?.title, ask.note].filter(Boolean).join('. ')}</small>
+        <b className="block text-lg font-medium ">{name}</b>
+        <small className="block text-sm text-soft">{join ? ask.email : [b?.title, ask.note].filter(Boolean).join('. ')}</small>
       </div>
-      <div className="flex min-w-0 items-center gap-2.5 text-[15px] tab:gap-3.5 tab:text-[17px]">
+      <div className="flex min-w-0 items-center gap-2 max-tab:text-sm tab:gap-3">
         <Bead icon={say.icon} className="size-[46px] max-tab:hidden" />
         <span className="min-w-0 break-words">
           {say.text} {say.old && <s className="text-soft">{say.old}</s>}

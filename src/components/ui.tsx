@@ -26,7 +26,7 @@ export function Cover({ look, title, author, main, className, style, onClick }: 
         <path transform={look.tr} d={look.m} fill={look.a} />
       </svg>
       {title && <b className={cx('relative mr-[8cqw] ml-[13cqw] line-clamp-3 pt-[12cqw] font-semibold break-words @max-[100px]/cover:hidden', TALL.test(title) ? 'text-[max(10.4cqw,12px)] leading-[1.5]' : 'text-[max(11.4cqw,12px)] leading-[1.1] tracking-[-.03em] tab:text-[11.4cqw]')}>{title}</b>}
-      {author && <small className="relative mt-[4cqw] mr-[8cqw] ml-[13cqw] block text-[max(6.8cqw,10.5px)] leading-[1.35] break-words @max-[100px]/cover:hidden">{author}</small>}
+      {author && <small className="relative mt-[4cqw] mr-[8cqw] ml-[13cqw] block text-[max(6.8cqw,10.5px)] leading-tight break-words @max-[100px]/cover:hidden">{author}</small>}
       {/* one that does not load shows nothing, so the drawn cover stays */}
       {look.img && <img src={look.img} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
     </span>
@@ -34,7 +34,7 @@ export function Cover({ look, title, author, main, className, style, onClick }: 
 }
 
 /** A round face with the first letters of a name. Give the size and border in className. */
-export function Face({ name, color, className = 'size-[46px] text-[15px]' }: { name: string; color?: string; className?: string }) {
+export function Face({ name, color, className = 'size-[46px] text-base' }: { name: string; color?: string; className?: string }) {
   return (
     <span className={cx('grid flex-none place-items-center rounded-full font-medium text-[#1d2336]', className)} style={{ background: color }}>
       {initials(name) || '?'}
@@ -45,7 +45,7 @@ export function Face({ name, color, className = 'size-[46px] text-[15px]' }: { n
 type Look2 = 'plain' | 'go' | 'flat'
 const pill = (look: Look2, dot: boolean, className?: string) =>
   cx(
-    'inline-flex h-12 flex-none items-center justify-center gap-[9px] rounded-3xl font-medium whitespace-nowrap transition duration-200 hover:-translate-y-px disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none aria-disabled:translate-y-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+    'inline-flex h-12 flex-none items-center justify-center gap-2 rounded-3xl font-medium whitespace-nowrap transition duration-200 hover:-translate-y-px disabled:translate-y-0 disabled:opacity-50 disabled:shadow-none aria-disabled:translate-y-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
     dot ? 'w-12' : 'px-5',
     look === 'plain' && 'raise',
     look === 'go' && 'bg-acc text-onacc shadow-[0_8px_20px_-6px_color-mix(in_srgb,var(--acc)_60%,transparent)] disabled:bg-fill disabled:text-soft disabled:opacity-100',
@@ -85,7 +85,7 @@ export function Seg<T extends string | number | boolean>({ label, value, options
           title={o.tip}
           onClick={() => onPick(o.value)}
           className={cx(
-            'flex h-10 items-center justify-center gap-[7px] rounded-[20px] px-4 whitespace-nowrap transition-colors hover:text-ink',
+            'flex h-10 items-center justify-center gap-2 rounded-[20px] px-4 whitespace-nowrap transition-colors hover:text-ink',
             o.value === value ? 'bg-card font-medium text-ink shadow-[0_1px_2px_rgb(var(--sh)/.1),0_3px_8px_rgb(var(--sh)/.1)] dark:bg-[#566091]' : 'text-soft',
             item,
           )}
@@ -111,7 +111,7 @@ export function Bead({ icon, off, className = 'size-[46px]' }: { icon: IconName;
 export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
     <label className={cx('block cursor-auto', className)}>
-      <span className="mb-1.5 ml-1 block text-sm text-soft">{label}</span>
+      <span className="mb-2 ml-1 block text-sm text-soft">{label}</span>
       {children}
     </label>
   )
@@ -131,7 +131,7 @@ export function Switch({ className, ...rest }: ComponentProps<'input'>) {
 /** The frame of a screen. `warm` turns the evening colour up when something needs you; `still` is just there, without arriving. */
 export function Page({ children, warm, still, className, style }: { children: ReactNode; warm?: boolean; still?: boolean; className?: string; style?: CSSProperties }) {
   return (
-    <main id="page" tabIndex={-1} className={cx('min-h-[calc(100dvh-var(--nav))] px-gutter', !still && 'enter', warm && 'warm', className)} style={style}>
+    <main id="page" tabIndex={-1} className={cx('grow px-gutter pt-(--under)', !still && 'enter', warm && 'warm', className)} style={style}>
       {children}
     </main>
   )
@@ -140,9 +140,9 @@ export function Page({ children, warm, still, className, style }: { children: Re
 /** The first line of a screen, under the line of the site: what it is on the left, what you can do on the right. */
 export function Bar({ children, end }: { children?: ReactNode; end?: ReactNode }) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-4 pt-[26px] tab:pt-8">
+    <div className="flex min-h-12 items-center justify-between gap-4 pt-6">
       <div className="min-w-0">{children}</div>
-      <div className="flex flex-none gap-2.5">{end}</div>
+      <div className="flex flex-none gap-2">{end}</div>
     </div>
   )
 }
@@ -150,17 +150,16 @@ export function Bar({ children, end }: { children?: ReactNode; end?: ReactNode }
 export function Count({ n, children }: { n: number; children: ReactNode }) {
   if (!n) return <h1 className="sr-only">{n} {children}</h1>
   return (
-    /* the tall number must not push the buttons beside it down */
-    <h1 className="-my-1.5 flex items-baseline gap-3 tab:-my-3">
-      <span className="figure text-[60px] tab:text-[72px]">{n}</span>
-      <span className="text-[19px] text-soft">{children}</span>
+    <h1 className="flex items-baseline gap-3">
+      <span className="title-1">{n}</span>
+      <span className="text-base text-soft">{children}</span>
     </h1>
   )
 }
 /** A screen with nothing on it: a drawing, a few words, and what to do now. */
 export function Empty({ scene, title, tall, children }: { scene: SceneName; title: string; /** the only thing on the screen */ tall?: boolean; children?: ReactNode }) {
   return (
-    <div className={cx('grid place-items-center gap-5 text-center', tall ? 'min-h-[calc(100dvh-var(--nav))] content-center py-8' : 'py-[max(20px,7vh)]')}>
+    <div className={cx('grid place-items-center gap-6 text-center', tall ? 'min-h-[calc(100dvh-var(--nav))] content-center py-8' : 'py-12')}>
       <Scene name={scene} className={tall ? 'w-[min(440px,84vw,72vh)]' : undefined} />
       <p className="title-1">{title}</p>
       {children && <div className="flex flex-wrap items-center justify-center gap-3">{children}</div>}
@@ -190,7 +189,7 @@ export function Sheet({ label, onClose, slim, children }: { label: string; onClo
       onMouseDown={(e) => e.target === ref.current && onClose()}
       className={cx('raise m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] overflow-visible rounded-[30px] text-ink animate-[rise_.32s_var(--soften)] backdrop:animate-[arrive_.32s] backdrop:bg-veil backdrop:backdrop-blur-[7px] tab:rounded-[36px]', slim ? 'max-w-[420px]' : 'max-w-[760px]')}
     >
-      <div className="relative grid max-h-[calc(100dvh-32px)] gap-[22px] overflow-y-auto px-[18px] pt-[26px] pb-5 tab:gap-7 tab:px-[38px] tab:pt-[34px] tab:pb-8">
+      <div className="relative grid max-h-[calc(100dvh-32px)] gap-6 overflow-y-auto px-4 py-6 tab:p-8">
         <button type="button" aria-label="Close" onClick={onClose} className="absolute top-5 right-5 z-1 grid size-11 place-items-center rounded-full text-soft hover:bg-fill">
           <Icon name="x" />
         </button>

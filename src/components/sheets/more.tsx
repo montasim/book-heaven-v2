@@ -28,15 +28,15 @@ export function MoreSheet({ loan }: { loan: number }) {
   }
   return (
     <Sheet label="More time" onClose={close}>
-      <div className="flex items-center gap-[26px] pr-10">
+      <div className="flex items-center gap-6 pr-10">
         <Cover look={b.look} className="w-[86px] flex-none" />
         <div className="min-w-0">
           <p className="wrap-break-word text-soft">{b.title}</p>
           <h2 className="title-1">Until {short(until)}</h2>
         </div>
       </div>
-      <Seg label="How much longer" value={add} options={SPANS} onPick={setAdd} className="w-full" item="flex-1 px-2" />
-      <form className="grid gap-[22px] tab:gap-7" onSubmit={send}>
+      <Seg label="How much longer" value={add} options={SPANS} onPick={setAdd} className="w-full" item="flex-1 px-2!" />
+      <form className="grid gap-6 tab:gap-6" onSubmit={send}>
         <input className="field" type="text" aria-label="Note" placeholder="Add a note" maxLength={140} autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} />
         <Pill type="submit" look="go" busy={busy} className="tab:justify-self-end">
           Ask {lib.site.owner || 'the owner'}

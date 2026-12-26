@@ -66,7 +66,7 @@ function Screen() {
     <Page warm={over || v.items.some((b) => b.late)}>
       <h1 className="sr-only">{genre ?? 'Books'}</h1>
       {(subjects.length > 1 || genre) && <Subjects all={subjects} now={genre ?? null} total={count({ genre: undefined, series: undefined })} to={(genre) => ({ ...at, genre, series: undefined })} />}
-      <div className="flex flex-wrap items-center gap-2.5 pt-3 pb-[22px] tab:pt-3.5 lap:gap-3 tab:pb-[30px]">
+      <div className="flex flex-wrap items-center gap-2 pt-3 pb-6">
         {(formats.length > 1 || ways.length > 2) && (
           <Seg
             label="Show"
@@ -75,7 +75,7 @@ function Screen() {
             onPick={(w) => set({ kind: w === 'all' || w === 'here' ? undefined : w, ...(!v.own && { show: w === 'here' ? w : 'all' }) })}
             /* its edge must show, so it reads as one choice */
             className="bg-bar/50! max-tab:w-full"
-            item="px-3! max-tab:flex-auto max-tab:px-1! max-tab:text-[13.5px] max-[345px]:text-[12.5px]!"
+            item="px-3! max-tab:flex-auto max-tab:px-1! max-tab:text-sm max-[345px]:text-xs!"
           />
         )}
         {v.own && (
@@ -137,9 +137,9 @@ function Screen() {
           {v.items.length > 0 && <Pill onClick={() => set({ q: '', show: 'all', genre: undefined, kind: undefined, series: undefined })}>Show all</Pill>}
         </Empty>
       ) : v.own && at.view === 'list' ? (
-        <div className="raise mb-10 overflow-x-auto rounded-3xl px-4 py-1 max-[345px]:px-2 max-[345px]:[&_td]:pr-1.5! max-[345px]:[&_th]:pr-1.5! tab:rounded-[28px] tab:px-[26px] tab:py-1.5">
-          <table className="[&_tr>:last-child]:pr-0! w-full border-separate border-spacing-0 text-left [&_td]:border-b [&_td]:border-line [&_td]:py-2.5 [&_td]:pr-2.5 tab:[&_td]:pr-[18px] [&_th]:border-b [&_th]:border-line [&_th]:py-2.5 [&_th]:pr-2.5 [&_th]:font-normal tab:[&_th]:pr-[18px] [&_tr:last-child>*]:border-b-0">
-            <thead className="text-[14px] text-soft">
+        <div className="raise mb-12 overflow-x-auto rounded-3xl px-4 py-1 max-[345px]:px-2 max-[345px]:[&_td]:pr-1.5! max-[345px]:[&_th]:pr-1.5! tab:rounded-[28px] tab:px-6 tab:py-2">
+          <table className="[&_tr>:last-child]:pr-0! w-full border-separate border-spacing-0 text-left [&_td]:border-b [&_td]:border-line [&_td]:py-2 [&_td]:pr-2 tab:[&_td]:pr-4 [&_th]:border-b [&_th]:border-line [&_th]:py-2 [&_th]:pr-2 [&_th]:font-normal tab:[&_th]:pr-4 [&_tr:last-child>*]:border-b-0">
+            <thead className="text-sm text-soft">
               <tr className="[&>th]:border-b! [&>th]:pt-4!">
                 <th scope="col">Book</th>
                 <th scope="col" className="max-lap:hidden">Subject</th>
@@ -172,7 +172,7 @@ const Row = memo(function Row({ b, cur }: { b: Item; cur: string }) {
           <Cover look={b.look} className="w-[34px] flex-none" />
           <span>
             {b.title}
-            <small className="block text-[14px] font-normal text-soft">{b.author}</small>
+            <small className="block text-sm font-normal text-soft">{b.author}</small>
           </span>
         </Link>
       </th>

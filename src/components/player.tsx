@@ -234,12 +234,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         onError={onError}
       />
       {mini && (
-        <div role="group" aria-label="Now playing" data-mini className="animate-[rise_.4s_var(--soften)] fixed right-1/2 bottom-3 z-5 flex w-max max-w-[calc(100%-24px)] translate-x-1/2 items-center gap-1.5 rounded-[34px] bg-card py-[7px] pr-[9px] pl-[7px] shadow-[0_0_0_.5px_rgb(var(--sh)/.12),0_22px_44px_-14px_rgb(var(--sh)/.55)] tab:right-gutter tab:translate-x-0">
+        <div role="group" aria-label="Now playing" data-mini className="animate-[rise_.4s_var(--soften)] fixed right-1/2 bottom-3 z-5 flex w-max max-w-[calc(100%-24px)] translate-x-1/2 items-center gap-2 rounded-[34px] bg-card p-2 shadow-[0_0_0_.5px_rgb(var(--sh)/.12),0_22px_44px_-14px_rgb(var(--sh)/.55)] tab:right-gutter tab:translate-x-0">
           <Link to="/books/$id/listen" params={{ id: String(item.id) }} aria-label={`Now playing, ${item.title}`} className="flex min-h-12 min-w-0 items-center gap-3 rounded-3xl font-medium">
             <Cover look={item.look} className="ml-2 w-8 flex-none rounded-[2px_4px_4px_2px]" />
             <span className="min-w-0">
               <span className="block truncate">{item.title}</span>
-              <small className="flex items-center gap-1.5 text-[13px] font-normal text-soft tabular-nums">
+              <small className="flex items-center gap-2 text-sm font-normal text-soft tabular-nums">
                 {track.on && (
                   <span aria-hidden="true" className="flex h-2.5 items-end gap-0.5 text-acc">
                     {['', '[animation-delay:-.5s]', '[animation-delay:-.25s]'].map((d) => (

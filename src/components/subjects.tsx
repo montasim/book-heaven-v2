@@ -28,7 +28,7 @@ export function Subjects({ all, to, now, total }: { all: { genre: Genre; n: numb
         aria-current={on ? 'true' : undefined}
         /* or the router would call "All" the page one is on, whatever is chosen */
         activeOptions={{ exact: true }}
-        className={cx('flex h-11 flex-none items-center gap-2 rounded-[22px] pr-4 pl-3.5 text-[14px] whitespace-nowrap transition-colors', on ? 'bg-acc font-medium text-onacc' : 'bg-bar/50 hover:bg-tint hover:text-acc')}
+        className={cx('flex h-11 flex-none items-center gap-2 rounded-[22px] pr-4 pl-4 text-sm whitespace-nowrap transition-colors', on ? 'bg-acc font-medium text-onacc' : 'bg-bar/50 hover:bg-tint hover:text-acc')}
       >
         {genre && <i aria-hidden="true" className={cx('h-[18px] w-[7px] rounded-[2px]', on && 'ring-1 ring-onacc/60')} style={{ background: clothOf(genre) }} />}
         {genre ?? 'All'} <span className="tabular-nums opacity-80">{n}</span>
@@ -36,7 +36,7 @@ export function Subjects({ all, to, now, total }: { all: { genre: Genre; n: numb
     )
   }
   return (
-    <nav aria-label="Subjects" className="pt-5">
+    <nav aria-label="Subjects" className="pt-5" /* 24px with the room for the focus ring */>
       <Strip of={row} /* another choice starts where that choice is, not where the row was */ id={`subjects-${now ?? ''}`} labels={['Earlier subjects', 'More subjects']} arrows="hidden!" className="-mx-1 gap-2 px-1 py-1 tab:flex-wrap">
         {link(undefined, total)}
         {all.map(({ genre, n }) => link(genre, n))}

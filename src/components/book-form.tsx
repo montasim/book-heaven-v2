@@ -19,7 +19,7 @@ import type { Found } from '#/server/lookup.ts'
 /** The screen of adding and editing. Its light goes on behind the line of the site (whose own margin of -12px is swallowed by this one). */
 export function AddPage({ children }: { children: ReactNode }) {
   return (
-    <Page className="relative -mt-[calc(var(--nav)+12px)] overflow-x-clip pt-(--nav)" style={{ background: 'radial-gradient(90vw 80vh at 50% 30%, var(--dawn), transparent 75%), var(--field)' }}>
+    <Page className="relative -mt-[calc(var(--nav)-var(--under)+12px)] min-h-dvh! overflow-x-clip pt-(--nav)!" style={{ background: 'radial-gradient(90vw 80vh at 50% 30%, var(--dawn), transparent 75%), var(--field)' }}>
       {children}
     </Page>
   )
@@ -82,11 +82,11 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
   return (
     <One look={look} title={f.title} author={f.author} tall>
       <Keep when={JSON.stringify(f) !== JSON.stringify(first)} done={done} title="Leave without saving?" />
-      <form onSubmit={save} className="enter grid w-full max-w-[480px] gap-5 tab:gap-[26px]">
+      <form onSubmit={save} className="enter grid w-full max-w-[560px] gap-6">
         {manual ? (
           <>
             <h1 className="sr-only">{edit ? 'Edit' : 'Add a book'}</h1>
-            <div className="grid grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-2 gap-3">
               <Field label="Title">
                 <input className="field" autoComplete="off" autoFocus={!edit} maxLength={300} value={f.title} onChange={(e) => set({ title: e.target.value, ...(!edit && { isbn: start.isbn, about: '', ...(guessed && named(e.target.value)) }) })} />
               </Field>
@@ -104,7 +104,7 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
                 />
               )}
               <Field label="Subject">
-                <select className="field pick [--px:18px]" value={f.genre} onChange={(e) => set({ genre: e.target.value as Genre })}>
+                <select className="field pick" value={f.genre} onChange={(e) => set({ genre: e.target.value as Genre })}>
                   {GENRES.map((g) => (
                     <option key={g}>{g}</option>
                   ))}
@@ -123,11 +123,11 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
           </div>
         )}
 
-        <div className="flex items-center border-b-[1.5px] border-edge transition-[border-color,box-shadow] duration-150 focus-within:border-acc focus-within:shadow-[0_1.5px_0_var(--acc)] text-[clamp(76px,8.4vw,112px)]">
+        <div className="flex items-center border-b-[1.5px] border-edge transition-[border-color,box-shadow] duration-150 focus-within:border-acc focus-within:shadow-[0_1.5px_0_var(--acc)] hero">
           <span className="min-w-0 font-light tracking-[-.04em] text-soft">{lib.site.currency}</span>
           <input
             aria-label="Price paid"
-            className="h-[1.2em] w-full min-w-0 pl-[.06em] leading-[1.1] font-light tracking-[-.05em] outline-none"
+            className="h-[1.2em] w-full min-w-0 pl-[.06em] leading-tight font-light tracking-[-.05em] outline-none"
             inputMode="decimal"
             autoComplete="off"
             autoFocus={!manual || !!edit}
@@ -147,7 +147,7 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
           options={(Object.keys(SHOP_WORD) as ShopKind[]).map((value) => ({ value, label: SHOP_WORD[value], icon: value }))}
           onPick={(kind) => kind !== f.kind && set({ kind, shop: '' })}
         />
-        <div className="grid grid-cols-[1fr_88px] gap-3.5 tab:grid-cols-[1fr_1fr_88px]">
+        <div className="grid grid-cols-[1fr_88px] gap-3 tab:grid-cols-[1fr_1fr_88px]">
           <Field label="Shop" className="max-tab:col-span-2">
             <input className="field" list="shops" autoComplete="off" maxLength={120} value={f.shop} onChange={(e) => set({ shop: e.target.value })} />
             <datalist id="shops">
@@ -192,7 +192,7 @@ function Meter({ price, but }: { price: number; but?: number }) {
   const width = (c: number) => ({ width: `${(c / all) * 100}%` })
   return (
     <div>
-      <div className="mb-2.5 flex justify-between">
+      <div className="mb-2 flex justify-between">
         <span className="text-soft">This month</span>
         <b className={cx('font-medium', left < 0 && 'text-hot')}>{left < 0 ? `${cash(-left, lib.site.currency)} over` : `${cash(left, lib.site.currency)} left`}</b>
       </div>

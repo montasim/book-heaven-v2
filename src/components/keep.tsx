@@ -9,8 +9,8 @@ export function Keep({ when, done, title }: { when: boolean; done: RefObject<boo
   if (status !== 'blocked') return null
   return (
     <Sheet slim label={title} onClose={reset}>
-      <h2 className="title-2 pr-11">{title}</h2>
-      <div className="flex gap-2.5">
+      <h2 className="title-2 pr-12">{title}</h2>
+      <div className="flex gap-2">
         <Pill look="go" onClick={reset}>
           Stay
         </Pill>

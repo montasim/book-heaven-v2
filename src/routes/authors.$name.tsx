@@ -31,8 +31,8 @@ function Screen() {
   return (
     <AboutPage name={name} about={about} save={(bio) => saveAuthor({ data: { name, bio } })} fan={books.slice(0, 3)} count={books.length} word={`${books.length === 1 ? 'book' : 'books'} on the shelf`}>
       {series.map((s) => (
-        <section key={s.name} className="pb-14">
-          <h2 className="title-2 mb-5">
+        <section key={s.name} className="pb-12">
+          <h2 className="title-2 mb-4">
             <Link to="/series/$name" params={{ name: s.name }} className="hover:text-acc">
               {s.name} <span className="text-soft">{s.books.length}</span>
             </Link>
@@ -41,8 +41,8 @@ function Screen() {
         </section>
       ))}
       {others.length > 0 && (
-        <section className="pb-14">
-          <h2 className={series.length ? 'title-2 mb-5' : 'sr-only'}>{series.length ? 'Other books' : 'Books'}</h2>
+        <section className="pb-12">
+          <h2 className={series.length ? 'title-2 mb-4' : 'sr-only'}>{series.length ? 'Other books' : 'Books'}</h2>
           <Wall books={others} />
         </section>
       )}

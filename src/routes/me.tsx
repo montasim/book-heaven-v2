@@ -1,7 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 import { Only, useApp } from '#/components/app.tsx'
-import { Bar, Bead, Cover, Empty, Face, Icon, Page, Pill, PillLink, cx } from '#/components/ui.tsx'
+import { Bar, Bead, Cover, Empty, Icon, Page, Pill, PillLink, TALL, cx } from '#/components/ui.tsx'
 import { cancelAsk } from '#/lib/actions.ts'
 import { month, parts, reminderDay, short } from '#/lib/dates.ts'
 import type { IconName } from '#/lib/icons.ts'
@@ -19,7 +19,7 @@ export const Route = createFileRoute('/me')({
   ),
 })
 
-const SMALL = 'block w-24 flex-none text-left text-[13px] leading-[1.3] text-soft'
+const SMALL = 'block w-24 flex-none text-left text-sm leading-tight text-soft'
 
 function Mine() {
   const { lib, v } = useApp()
@@ -45,16 +45,13 @@ function Mine() {
       <Bar
         end={
           now && (
-            <PillLink look="go" to="/" className="max-tab:px-[18px]">
-              Find a book
+            <PillLink look="go" icon="search" label="Find a book" to="/" className="max-tab:w-12 max-tab:px-0!">
+              <span className="max-tab:hidden">Find a book</span>
             </PillLink>
           )
         }
       >
-        <h1 className="flex items-baseline gap-3">
-          <Face name={me.name} color={me.c} />
-          <span className="min-w-0 truncate text-[19px] tracking-[-.02em] text-soft">{me.name}</span>
-        </h1>
+        <h1 className={cx('title-1 truncate pb-1', TALL.test(me.name) && 'leading-normal!')}>{me.name}</h1>
       </Bar>
 
       {now ? (
@@ -67,7 +64,7 @@ function Mine() {
         </Empty>
       )}
 
-      <div className="mx-auto flex max-w-[1160px] flex-wrap gap-x-16 gap-y-[22px] border-t border-line pt-6 pb-[92px]">
+      <div className="flex flex-wrap gap-x-12 gap-y-6 border-t border-line pt-6 pb-12">
         {media.length > 0 && (
           <Row title="Read and listen">
             {media.map(({ b, kind, note }) => (
@@ -107,7 +104,7 @@ function Mine() {
               return <ToBook key={a.id} b={b} note={note} />
             })}
           <Link to="/" className={cx(SMALL, 'text-sm')}>
-            <span className="mb-2.5 grid aspect-2/3 w-[68px] place-items-center rounded-md text-acc shadow-[inset_0_0_0_1.5px_var(--edge)]">
+            <span className="mb-2 grid aspect-2/3 w-[68px] place-items-center rounded-md text-acc shadow-[inset_0_0_0_1.5px_var(--edge)]">
               <Icon name="plus" />
             </span>
             Ask
@@ -132,15 +129,15 @@ function Borrowed({ loan, b }: { loan: Loan; b: Item }) {
   const ask = myAsk(lib, b.id, 'late')
   const { n, late, unit } = left(loan.due!, lib.today)
   return (
-    <div className="mx-auto grid max-w-[1160px] grid-cols-[minmax(0,1fr)] items-center gap-5 pt-[18px] pb-6 tab:min-h-[min(600px,64vh)] tab:pb-2.5 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] tab:gap-[clamp(30px,6vw,96px)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 pt-6 pb-12 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] tab:gap-split">
       <div className="glow relative grid place-items-center" style={{ '--glow': b.look.c } as React.CSSProperties}>
         <Link to="/books/$id" params={{ id: String(b.id) }} aria-label={b.title} className="relative block w-[150px] tab:w-[min(270px,62vh,100%)]">
           <Cover look={b.look} title={b.title} author={b.author} style={{ boxShadow: '0 4px 10px rgb(var(--sh)/.16), 0 60px 80px -36px rgb(var(--sh)/calc(.55*var(--k)))' }} />
         </Link>
       </div>
-      <div className="relative grid gap-[22px] tab:justify-items-start tab:gap-7">
-        <p className={cx('flex items-baseline gap-4 text-[21px]', late ? 'text-hot' : 'text-soft')}>
-          <span className={cx('figure text-[92px] tab:text-[clamp(96px,11vw,160px)]', !late && 'text-ink')}>{n}</span>
+      <div className="relative grid gap-6 tab:justify-items-start">
+        <p className={cx('flex items-baseline gap-4 text-lg', late ? 'text-hot' : 'text-soft')}>
+          <span className={cx('figure hero', !late && 'text-ink')}>{n}</span>
           {unit}
         </p>
         <div>
@@ -149,14 +146,14 @@ function Borrowed({ loan, b }: { loan: Loan; b: Item }) {
         </div>
         <Road out={loan.out!} due={loan.due!} />
         {ask ? (
-          <div className="raise flex items-center gap-3.5 rounded-[38px] py-3 pr-3.5 pl-3 leading-[1.3]">
+          <div className="raise flex items-center gap-3 rounded-[38px] py-3 pr-4 pl-3 leading-tight">
             <Bead icon="clock" />
             <span className="min-w-0 flex-1">
               <b className="block font-medium">Asked for {short(ask.until!)}</b>
               <span className="text-soft">Waiting for a yes</span>
             </span>
             <Pill
-              className="tab:ml-3.5"
+              className="tab:ml-3"
               busy={busy}
               onClick={async () => {
                 setBusy(true)
@@ -194,13 +191,13 @@ function Road({ out, due }: { out: Day; due: Day }) {
         <span className="absolute inset-x-0 top-[27px] h-0.5 bg-bar tab:top-[30px]" />
         <span className="absolute top-[27px] left-0 h-0.5 bg-acc tab:top-[30px]" style={{ width: `${at}%` }} />
         {steps.map((s) => (
-          <div key={s.word} className="absolute top-2 grid -translate-x-1/2 justify-items-center gap-1.5 text-center text-sm leading-tight whitespace-nowrap" style={{ left: `${s.x}%` }}>
+          <div key={s.word} className="absolute top-2 grid -translate-x-1/2 justify-items-center gap-2 text-center text-sm leading-tight whitespace-nowrap" style={{ left: `${s.x}%` }}>
             <span className={cx('grid size-[38px] place-items-center rounded-full tab:size-11', s.done ? 'bg-acc text-onacc' : 'raise text-soft')}>
               <Icon name={s.icon} className="size-4" />
             </span>
             <span>
               <b className="block font-medium">{short(s.day)}</b>
-              <small className="sr-only text-[13px] text-soft tab:not-sr-only">{s.word}</small>
+              <small className="sr-only text-sm text-soft tab:not-sr-only">{s.word}</small>
             </span>
           </div>
         ))}
@@ -212,8 +209,8 @@ function Road({ out, due }: { out: Day; due: Day }) {
 function Row({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="w-full tab:w-auto">
-      <h2 className="mb-3 text-[15px] text-soft">{title}</h2>
-      <div className="cascade no-bar flex items-start gap-4 overflow-x-auto max-tab:-mx-4 max-tab:px-4 pt-3 pb-3.5 tab:flex-wrap tab:overflow-visible tab:p-0">{children}</div>
+      <h2 className="title-2 mb-3">{title}</h2>
+      <div className="cascade no-bar flex items-start gap-4 overflow-x-auto max-tab:-mx-4 max-tab:px-4 pt-3 pb-3 tab:flex-wrap tab:overflow-visible tab:p-0">{children}</div>
     </section>
   )
 }
@@ -221,7 +218,7 @@ function Row({ title, children }: { title: string; children: ReactNode }) {
 function Small({ b, note, badge }: { b: Item; note: ReactNode; badge?: IconName }) {
   return (
     <>
-      <span className="relative mb-2.5 block w-[68px]">
+      <span className="relative mb-2 block w-[68px]">
         <Cover look={b.look} />
         {badge && (
           <span className="lift absolute -top-[9px] -right-[7px] grid size-[26px] place-items-center rounded-full bg-card text-acc tab:size-[30px]">
@@ -229,7 +226,7 @@ function Small({ b, note, badge }: { b: Item; note: ReactNode; badge?: IconName 
           </span>
         )}
       </span>
-      <b className="block truncate text-sm leading-[1.3] font-medium text-ink">{b.title}</b>
+      <b className="block truncate text-sm leading-tight font-medium text-ink">{b.title}</b>
       {note}
     </>
   )

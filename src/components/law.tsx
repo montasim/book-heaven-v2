@@ -67,15 +67,15 @@ export function Law({ doc }: { doc: 'terms' | 'privacy' }) {
           ))}
         </nav>
       </Bar>
-      <div className="mx-auto max-w-[1060px] pt-[clamp(10px,3vh,34px)] pb-[50px]">
+      <div className="pt-6 pb-12">
         <h1 className="title-1">{title}</h1>
-        <div className="mt-[26px] grid gap-x-[clamp(30px,6vw,84px)] tab:grid-cols-2">
+        <div className="mt-6 grid gap-x-split tab:grid-cols-2">
           {items.map(([icon, head, text]) => (
-            <section key={head} className="flex gap-4 border-t border-line py-[18px] tab:gap-5 tab:py-6">
+            <section key={head} className="flex gap-4 border-t border-line py-6">
               <Bead icon={icon} />
               <div className="min-w-0">
-                <h2 className="mb-[5px] text-xl leading-[1.4] font-medium tracking-[-.025em]">{head}</h2>
-                <p className="text-base leading-normal text-pretty wrap-break-word text-soft">{text}</p>
+                <h2 className="mb-1 font-medium">{head}</h2>
+                <p className="prose wrap-break-word text-soft">{text}</p>
               </div>
             </section>
           ))}

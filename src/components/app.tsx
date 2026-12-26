@@ -125,7 +125,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx value={app}>
       {children}
-      <Tip byId={v.byId} today={lib.today} path={path} />
+      <Tip byId={v.byId} today={lib.today} path={path} currency={lib.site.currency} />
       {pulled && <Pulled {...pulled} onDone={() => setPulled(null)} />}
       {going && (
         <div role="status" className="fixed inset-x-0 top-0 z-50 h-[3px] animate-[arrive_.3s_.3s_backwards] overflow-hidden">
@@ -140,7 +140,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       {v.member && sheet?.name === 'more' && <MoreSheet loan={sheet.loan} />}
       <div ref={bar} popover="manual" role="status" className="pointer-events-none fixed inset-x-3 top-auto bottom-[26px] z-50 m-0 flex w-auto justify-center overflow-visible border-0 bg-transparent p-0">
         {toast && (
-          <div className={`pointer-events-auto animate-[rise_.35s_var(--soften)] flex h-[54px] max-w-full items-center gap-3.5 rounded-[27px] bg-[#1d2336] font-medium text-white shadow-[0_20px_44px_-12px_rgb(29_35_54/.55)] dark:bg-[#e9ecf8] dark:text-[#1d2336] ${toast.undo ? 'pr-[7px] pl-[22px]' : 'px-[22px]'}`}>
+          <div className={`pointer-events-auto animate-[rise_.35s_var(--soften)] flex h-[54px] max-w-full items-center gap-3 rounded-[27px] bg-[#1d2336] font-medium text-white shadow-[0_20px_44px_-12px_rgb(29_35_54/.55)] dark:bg-[#e9ecf8] dark:text-[#1d2336] ${toast.undo ? 'pr-2 pl-6' : 'px-6'}`}>
             <span className="truncate">{toast.text}</span>
             {toast.undo && (
               <button

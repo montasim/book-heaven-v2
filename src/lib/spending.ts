@@ -44,9 +44,10 @@ export function spending<T extends Bought>(books: T[], { by, pick, today, budget
   const first = books.length ? parts(Math.min(...books.map(date))).y : parts(today).y
   const spans = columns(by, today, first)
   const n = spans.length
-  const at = pick ?? n - 1
+  /* it comes from the address, so it can be anything */
+  const at = pick != null && pick < n ? pick : n - 1
   const isNow = at === n - 1
-  /* books come newest first; of one day, the one added first lies lowest */
+  /* books come newest first */
   const sets = spans.map((s) => books.filter((b) => date(b) >= s.from && date(b) < s.to).reverse().sort((a, b) => date(a) - date(b)))
   let run = 0
   const values = sets.map((s) => (life ? (run += sum(s)) : sum(s)))
@@ -69,12 +70,8 @@ export function spending<T extends Bought>(books: T[], { by, pick, today, budget
 
   const chosen = sets[at]
   const total = sum(chosen)
-  /* nothing bought yet: the last book lies there, and how long ago that was */
+  /* nothing bought yet: the last book stands there, and how long ago that was */
   const rest = !chosen.length && isNow ? books.reduce<T | null>((a, b) => (!a || date(b) > date(a) ? b : a), null) : null
-  const pile = rest ? [rest] : chosen
-  const base = sum(pile)
-  const tall = Math.max(limit ? budget : budget / 2, base, life || limit ? 0 : top) * (limit ? 1.16 : 1.3)
-  const pct = (c: number) => (c / tall) * 100
   const from = life ? books : chosen
   const group = (list: T[]) => ({ sum: sum(list), n: list.length })
   return {
@@ -88,9 +85,10 @@ export function spending<T extends Bought>(books: T[], { by, pick, today, budget
     left: budget - total,
     /** days since the last book, when nothing was bought in this period */
     ago: rest ? today - date(rest) : null,
-    /** the pile and the limit, in percent of the room for them */
-    pile: { books: pile, height: pct(base), share: (b: T) => pct(price(b)) },
-    limitAt: limit ? { pile: pct(budget), plot: budget / max } : null,
+    /** for the shelf, the newest first */
+    bought: rest ? [rest] : chosen.toReversed(),
+    /** where the limit is among the columns */
+    limitAt: limit ? budget / max : null,
     shops: (['online', 'page', 'store'] satisfies ShopKind[]).map((kind) => ({ kind, ...group(from.filter((b) => b.own?.kind === kind)) })),
     unread: life ? group(books.filter((b) => b.own?.mark === 'unread')) : null,
   }

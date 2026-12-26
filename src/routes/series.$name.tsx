@@ -35,7 +35,7 @@ function Screen() {
       line={authors.length > 0 && <Writers names={authors} />}
     >
       <h2 className="sr-only">Books</h2>
-      <Wall books={books} parts className="pb-14" />
+      <Wall books={books} parts className="pb-12" />
     </AboutPage>
   )
 }

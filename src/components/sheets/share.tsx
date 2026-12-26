@@ -33,11 +33,11 @@ export function ShareSheet({ book, kind, who }: { book: number; kind: FileKind; 
   }
   return (
     <Sheet label={KIND_WORD[kind]} onClose={close}>
-      <div className="flex min-w-0 items-center gap-[26px] tab:pr-10">
+      <div className="flex min-w-0 items-center gap-6 tab:pr-10">
         <Cover look={b.look} className="w-[86px] flex-none" />
         <div className="min-w-0 break-words text-soft">
           <p className="max-tab:pr-10">{b.title}</p>
-          <h2 className="title-1 text-ink max-[359px]:text-[26px]">{KIND_WORD[kind]}</h2>
+          <h2 className="title-1 text-ink max-[359px]:text-xl">{KIND_WORD[kind]}</h2>
           <p>{f.name}</p>
         </div>
       </div>

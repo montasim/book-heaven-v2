@@ -39,11 +39,11 @@ function Files() {
       <Bar
         end={
           show === 'paper' ? (
-            <PillLink look="go" icon="plus" to="/add" className="max-tab:px-[18px]">
+            <PillLink look="go" icon="plus" to="/add" className="max-tab:px-4">
               Add
             </PillLink>
           ) : (
-            <PillLink look="go" icon="up" to="/upload" className="max-tab:px-[18px]">
+            <PillLink look="go" icon="up" to="/upload" className="max-tab:px-4">
               Upload
             </PillLink>
           )
@@ -54,7 +54,7 @@ function Files() {
           <span className="max-[429px]:sr-only">{(rows.length === 1 ? ONE : MANY)[show ?? 'all']}</span>
         </Count>
       </Bar>
-      <div className="mx-auto max-w-[1120px] pt-[18px] pb-[22px] tab:pt-[26px] tab:pb-[30px]">
+      <div className="py-6">
         <Seg
           label="Show"
           className="max-tab:flex"
@@ -78,7 +78,7 @@ function Files() {
         />
       </div>
       {rows.length ? (
-        <ul className="cascade mx-auto max-w-[1120px] pb-10">
+        <ul className="cascade pb-12">
           {rows.map(({ b, k }) => (k === 'paper' ? <Paper key={`paper-${b.id}`} b={b} /> : <Row key={b[k]!.id} b={b} k={k} />))}
         </ul>
       ) : (
@@ -90,7 +90,7 @@ function Files() {
 
 /** One copy: its cover with what it is, a few words, who has it, and what to do. */
 const Line = ({ b, k, say, who, children }: Copy & { say: ReactNode; who: ReactNode; children: ReactNode }) => (
-  <li className="grid grid-cols-[86px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line py-[18px] last:border-0 tab:min-h-[clamp(104px,14vh,136px)] tab:grid-cols-[86px_minmax(0,1.1fr)_minmax(0,1fr)_116px] tab:gap-x-7 tab:gap-y-0 tab:py-0">
+  <li className="grid grid-cols-[86px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line py-4 last:border-0 tab:min-h-[clamp(104px,14vh,136px)] tab:grid-cols-[86px_minmax(0,1.1fr)_minmax(0,1fr)_116px] tab:gap-x-6 tab:gap-y-0 tab:py-0">
     <Link to="/books/$id" params={{ id: String(b.id) }} aria-label={b.title} className="relative block h-[76px] w-[86px] max-tab:row-span-2">
       <Cover look={b.look} className="w-[50px]" />
       <span className="lift absolute right-0.5 bottom-0 grid size-[38px] place-items-center rounded-full bg-card text-acc">
@@ -98,10 +98,10 @@ const Line = ({ b, k, say, who, children }: Copy & { say: ReactNode; who: ReactN
       </span>
     </Link>
     <div className="min-w-0">
-      <h2 className="text-[19px] font-medium tracking-[-.02em] break-words">{b.title}</h2>
-      <p className="text-soft">{say}</p>
+      <h2 className="text-lg font-medium break-words">{b.title}</h2>
+      <p className="text-sm text-soft">{say}</p>
     </div>
-    <div className="flex flex-wrap items-center gap-2 max-tab:col-[2/4] max-tab:row-start-2 max-tab:mt-1.5">{who}</div>
+    <div className="flex flex-wrap items-center gap-2 max-tab:col-[2/4] max-tab:row-start-2 max-tab:mt-2">{who}</div>
     <div className="flex justify-end gap-3 max-tab:col-start-3 max-tab:row-start-1">{children}</div>
   </li>
 )
@@ -122,14 +122,14 @@ function Paper({ b }: { b: Item }) {
       say={[b.pages && `${b.pages} pages`, price != null && cash(price, lib.site.currency)].filter(Boolean).join(', ')}
       who={
         b.with ? (
-          <PillLink to="/lent" className="max-tab:px-3.5">
-            <Face name={b.with.name} color={b.with.c} className="-ml-1.5 size-7 text-[11px]" />
+          <PillLink to="/lent" className="max-tab:px-3">
+            <Face name={b.with.name} color={b.with.c} className="-ml-2 size-7 text-xs" />
             {first(b.with.name)}
             <span className={b.late ? 'text-hot' : 'text-soft'}>{left(b.loan!.due!, lib.today).say}</span>
           </PillLink>
         ) : (
           <>
-            <Pill icon="shelf" className="max-tab:px-3.5" aria-label={`Lend ${b.title}`} onClick={() => open({ name: 'lend', book: b.id })}>
+            <Pill icon="shelf" className="max-tab:px-3" aria-label={`Lend ${b.title}`} onClick={() => open({ name: 'lend', book: b.id })}>
               On the shelf
             </Pill>
             {v.asks
@@ -137,7 +137,7 @@ function Paper({ b }: { b: Item }) {
               .map((a) => {
                 const p = v.people.get(a.who!)!
                 return (
-                  <Pill key={a.id} look="go" className="max-tab:px-3.5" aria-label={`Lend ${b.title} to ${p.name}`} onClick={() => open({ name: 'lend', book: b.id, who: p.id })}>
+                  <Pill key={a.id} look="go" className="max-tab:px-3" aria-label={`Lend ${b.title} to ${p.name}`} onClick={() => open({ name: 'lend', book: b.id, who: p.id })}>
                     {`Lend to ${first(p.name)}`}
                   </Pill>
                 )
@@ -171,11 +171,11 @@ function Row({ b, k }: { b: Item; k: FileKind }) {
       say={[k === 'ebook' ? b.pages && `${b.pages} pages` : f.seconds && hours(f.seconds), megabytes(f.size)].filter(Boolean).join(', ')}
       who={
         <>
-          <Pill className="max-tab:px-3.5" aria-label={`Who can open the ${word} of ${b.title}: ${can.word}`} onClick={() => open({ name: 'share', book: b.id, kind: k })}>
+          <Pill className="max-tab:px-3" aria-label={`Who can open the ${word} of ${b.title}: ${can.word}`} onClick={() => open({ name: 'share', book: b.id, kind: k })}>
             {can.faces.length ? (
-              <span aria-hidden="true" className="-ml-1.5 flex">
+              <span aria-hidden="true" className="-ml-2 flex">
                 {can.faces.slice(0, 3).map((p) => (
-                  <Face key={p.id} name={p.name} color={p.c} className="size-7 border-2 border-card text-[11px] not-first:-ml-2" />
+                  <Face key={p.id} name={p.name} color={p.c} className="size-7 border-2 border-card text-xs not-first:-ml-2" />
                 ))}
               </span>
             ) : (
@@ -188,7 +188,7 @@ function Row({ b, k }: { b: Item; k: FileKind }) {
             .map((a) => {
               const p = v.people.get(a.who!)!
               return (
-                <Pill key={a.id} look="go" className="max-tab:px-3.5" aria-label={`Allow ${p.name}, ${b.title}`} disabled={!!busy} busy={busy === a.id} onClick={() => allow(a.id, p.id)}>
+                <Pill key={a.id} look="go" className="max-tab:px-3" aria-label={`Allow ${p.name}, ${b.title}`} disabled={!!busy} busy={busy === a.id} onClick={() => allow(a.id, p.id)}>
                   {`Allow ${first(p.name)}`}
                 </Pill>
               )

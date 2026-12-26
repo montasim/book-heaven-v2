@@ -69,7 +69,7 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     db.select().from(s.book).orderBy(desc(s.book.boughtOn), desc(s.book.id)),
     db.select().from(s.file),
     db.select().from(s.access),
-    db.select().from(s.loan).orderBy(s.loan.outOn),
+    db.select().from(s.loan).orderBy(s.loan.outOn, s.loan.id),
     own ? db.select().from(s.person).orderBy(s.person.id) : [],
     v.role === 'visitor' ? [] : own ? db.select().from(s.request).orderBy(s.request.id) : db.select().from(s.request).where(eq(s.request.personId, v.person!.id)).orderBy(s.request.id),
     v.user ? db.select().from(s.place).where(eq(s.place.userId, v.user.id)) : [],

@@ -63,7 +63,7 @@ function Owned({ b, onNext }: { b: Item; onNext: () => void }) {
     <One look={b.look} title={b.title} author={b.author} tall>
       <div>
         <h1 className="title-1">You own this</h1>
-        <p className="mt-2.5 text-[19px] text-soft">
+        <p className="mt-2 text-lg text-soft">
           {b.with ? `With ${b.with.name}` : `${b.genre} shelf`}, bought {long(b.own!.date)}
         </p>
       </div>
@@ -162,7 +162,7 @@ function Aim({ mode, onMode, onType, onFound, onOwned }: { mode: Mode; onMode: (
         {busy ? 'One moment' : picks ? 'Which book?' : cam === 'none' ? 'No camera' : mode === 'camera' ? 'Point at the cover' : 'Point at the barcode'}
       </h1>
       {picks ? (
-        <div className="cascade grid grid-cols-2 gap-3.5 tab:flex">
+        <div className="cascade grid grid-cols-2 gap-3 tab:flex">
           {picks.map((b, i) => (
             <button key={i} type="button" aria-label={`${b.title}, ${b.author}`} className="w-[132px] text-left" onClick={() => take(b)}>
               <Cover look={dress({ id: i, genre: b.genre, pages: b.pages })} title={b.title} author={b.author} />
@@ -171,7 +171,7 @@ function Aim({ mode, onMode, onType, onFound, onOwned }: { mode: Mode; onMode: (
         </div>
       ) : (
         <>
-          <div aria-hidden="true" className="relative grid aspect-square w-[min(54dvh,88vw)] flex-none place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_40%_30%,#59627f,#262c42_75%)] shadow-[0_0_0_12px_var(--card),0_0_0_12.5px_rgb(var(--sh)/.12),0_40px_80px_-20px_rgb(var(--sh)/.45)]">
+          <div aria-hidden="true" className="relative grid aspect-square w-[min(54dvh,88vw,max(200px,100dvh-var(--nav)-285px))] flex-none place-items-center overflow-hidden rounded-full bg-[radial-gradient(circle_at_40%_30%,#59627f,#262c42_75%)] shadow-[0_0_0_12px_var(--card),0_0_0_12.5px_rgb(var(--sh)/.12),0_40px_80px_-20px_rgb(var(--sh)/.45)]">
             <video ref={video} muted playsInline className={cam === 'on' ? 'absolute inset-0 size-full object-cover' : 'absolute size-0'} />
             {cam !== 'on' ? mode === 'scan' ? <BackOfBook /> : <FrontOfBook b={v.items[0]} /> : !busy && <div className={mode === 'scan' ? 'beam relative h-[26%] w-[64%]' : 'beam relative aspect-[2/3] w-[54%]'} />}
             {busy && (

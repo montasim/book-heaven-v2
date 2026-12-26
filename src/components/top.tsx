@@ -14,7 +14,7 @@ import { Face, Icon, Pill, PillLink, cx } from './ui.tsx'
 /** Screens where something half filled in would be lost: there the search waits for Enter. */
 const FORM = /^\/(add|upload|signin|invite\/[^/]+|books\/[^/]+\/edit)$/
 /** An ebook is read on the whole screen, with a line of its own. */
-const WHOLE = /^\/books\/[^/]+\/read$/
+export const WHOLE = /^\/books\/[^/]+\/read$/
 
 function Find() {
   const { v } = useApp()
@@ -70,7 +70,7 @@ function Find() {
         placeholder="Search"
         autoComplete="off"
         value={text}
-        className="raise block h-12 w-full rounded-3xl pr-5 pl-12 text-[16px]"
+        className="raise block h-12 w-full rounded-3xl pr-5 pl-12 text-base"
         onChange={(e) => search(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && go(text)}
       />
@@ -171,6 +171,9 @@ function Filter() {
   )
 }
 
+/** Lit on the page itself, whatever is chosen there, but not on a book. */
+const HERE = { exact: true, includeSearch: false }
+
 function ThemeButton({ className }: { className?: string | false | null }) {
   const dark = useDark()
   return <Pill icon={dark ? 'sun' : 'moon'} label={dark ? 'Light' : 'Dark'} onClick={() => setDark(!dark)} className={className || undefined} />
@@ -219,29 +222,36 @@ export function Top() {
     /* the space above it leaves with the page, and 12px stay */
     <header className="pointer-events-none sticky top-[calc(12px-var(--head))] z-10 -mb-3 px-gutter pt-(--head) pb-3 *:pointer-events-auto">
       <span aria-hidden="true" className={cx('absolute inset-x-0 top-0 border-b border-line bg-field/80 backdrop-blur-xl transition-[opacity,bottom] duration-200 bottom-0', at === 'top' && 'pointer-events-none! opacity-0', low && 'max-tab:not-[:has(~*_[data-find]_:is(:focus-visible,[aria-expanded=true]))]:bottom-[62px]')} />
-      <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 pointer-events-none! *:pointer-events-auto tab:grid-cols-[minmax(max-content,1fr)_minmax(120px,380px)_minmax(max-content,1fr)] tab:gap-5 lap:gap-6">
-        <Link to="/" aria-label="Book Heaven, home" className={cx('flex justify-self-start', v.own ? 'text-[24px]' : out ? 'text-[17px]' : 'text-[17px] min-[375px]:text-[23px]', 'tab:text-[22px] desk:text-[clamp(22px,2.2vw,30px)]')}>
+      <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pointer-events-none! *:pointer-events-auto tab:grid-cols-[minmax(max-content,1fr)_minmax(120px,380px)_minmax(max-content,1fr)] tab:gap-6 lap:gap-6">
+        <Link to="/" aria-label="Book Heaven, home" className={cx('flex justify-self-start', v.own ? 'text-[24px]' : out ? 'text-base' : 'text-base min-[375px]:text-[23px]', 'tab:text-[22px] desk:text-[clamp(22px,2.2vw,30px)]')}>
           <Logo short={v.own || lib.peek} />
         </Link>
         {lib.closed ? <span /> : (
-          <div data-find="" className={cx('flex gap-2.5 transition duration-200 max-tab:col-span-full max-tab:row-start-2', low && 'max-tab:not-has-[:focus-visible,[aria-expanded=true]]:pointer-events-none max-tab:not-has-[:focus-visible,[aria-expanded=true]]:-translate-y-3 max-tab:not-has-[:focus-visible,[aria-expanded=true]]:opacity-0')}>
+          <div data-find="" className={cx('flex gap-2 transition duration-200 max-tab:col-span-full max-tab:row-start-2', low && 'max-tab:not-has-[:focus-visible,[aria-expanded=true]]:pointer-events-none max-tab:not-has-[:focus-visible,[aria-expanded=true]]:-translate-y-3 max-tab:not-has-[:focus-visible,[aria-expanded=true]]:opacity-0')}>
             <Find />
             <Filter />
           </div>
         )}
-        <div className="relative flex justify-end gap-1.5 tab:gap-2.5">
+        <div className="relative flex justify-end gap-2 max-[374px]:gap-1">
           {/* not where one is adding already */}
           {v.own && !FORM.test(path) && path !== '/files' && <Add />}
+          {/* phones have no room: there these two are in the account sheet */}
           {v.own && (
-            <PillLink to="/requests" icon="inbox" label={`${v.asks.length} waiting`} className={cx(small, 'max-desk:px-[13px]')}>
-              {v.asks.length > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-xl bg-hot px-[7px] text-[13px] font-semibold text-card">{v.asks.length}</span>}
+            <>
+              <PillLink to="/books" icon="shelf" label="All books" activeOptions={HERE} className={cx(small, 'max-tab:hidden')} />
+              <PillLink to="/spending" search={{ by: 'life' }} icon="spend" label="Spent so far" activeOptions={HERE} className={cx(small, 'max-tab:hidden')} />
+            </>
+          )}
+          {v.own && (
+            <PillLink to="/requests" icon="inbox" label={`${v.asks.length} waiting`} className={cx(small, 'max-desk:px-3')}>
+              {v.asks.length > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-xl bg-hot px-2 text-sm font-semibold text-card">{v.asks.length}</span>}
             </PillLink>
           )}
           {v.visitor && (
             <>
               <ThemeButton className={out && 'max-[359px]:hidden'} />
               {path !== '/signin' && (
-                <Pill look="go" className="max-tab:px-[13px]" onClick={() => signIn()}>
+                <Pill look="go" className="max-tab:px-3" onClick={() => signIn()}>
                   {lib.peek ? 'Back to my side' : 'Sign in'}
                 </Pill>
               )}
@@ -249,7 +259,7 @@ export function Top() {
           )}
           {lib.me && v.member && (
             <PillLink to="/me" label="My books" className={small}>
-              <Face name={lib.me.name} color={lib.me.c} className="-ml-2.5 size-8 text-[12px]" />
+              <Face name={lib.me.name} color={lib.me.c} className="-ml-2 size-8 text-xs" />
               <span className="max-tab:hidden">My books</span>
             </PillLink>
           )}

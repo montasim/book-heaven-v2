@@ -18,7 +18,7 @@ function Screen() {
 }
 
 const skip = 'grid size-[52px] flex-none raise place-items-center rounded-full font-medium transition duration-200 hover:-translate-y-px max-[389px]:size-11 tab:size-[60px]'
-const side = 'min-w-12 px-1.5! tab:min-w-[76px] tab:px-5!'
+const side = 'min-w-12 px-2! tab:min-w-[76px] tab:px-5!'
 
 function Listen({ item }: { item: Item }) {
   const p = usePlayer()
@@ -53,7 +53,7 @@ function Listen({ item }: { item: Item }) {
         }
       />
       <div className="grid content-center justify-items-center gap-[clamp(12px,2.2vh,24px)] pb-6">
-        <div className={cx('relative isolate grid aspect-square place-items-center rounded-full bg-card shadow-[0_60px_90px_-40px_rgb(var(--sh)/calc(.55*var(--k)))]', next ? 'w-[min(400px,40vh,84vw)]' : 'w-[min(400px,46vh,84vw)]')}>
+        <div className={cx('relative isolate grid aspect-square place-items-center rounded-full bg-card shadow-[0_60px_90px_-40px_rgb(var(--sh)/calc(.55*var(--k)))]', next ? 'w-[min(400px,40vh,84vw,max(160px,100dvh-var(--nav)-400px))]' : 'w-[min(400px,46vh,84vw,max(160px,100dvh-var(--nav)-340px))]')}>
           <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 size-full -rotate-90 fill-none stroke-[2.4] [stroke-linecap:round]">
             <circle cx="50" cy="50" r="47" className="stroke-bar" />
             <circle cx="50" cy="50" r="47" pathLength="100" className="stroke-acc" strokeDasharray={`${Math.max(0.01, done).toFixed(2)} 100`} />
@@ -61,9 +61,9 @@ function Listen({ item }: { item: Item }) {
           {on && <span aria-hidden="true" className="absolute inset-0 -z-1 animate-[ripple_3.2s_ease-out_infinite] rounded-full border-[1.5px] border-acc motion-reduce:hidden" />}
           <Cover main look={item.look} className="w-[41%]" />
         </div>
-        <h1 className="relative text-center text-3xl leading-[1.15] font-light tracking-[-.035em] text-balance">
+        <h1 className="relative text-center text-xl leading-tight font-light tracking-[-.035em] text-balance">
           {item.title}
-          <small className="mt-1.5 block text-base leading-[1.15] font-normal tracking-normal text-soft">{line}</small>
+          <small className="mt-2 block text-base leading-tight font-normal tracking-normal text-soft">{line}</small>
         </h1>
         <div className="flex w-[min(520px,100%)] items-center gap-4 text-soft tabular-nums">
           <span>{clock(pos)}</span>
@@ -71,7 +71,7 @@ function Listen({ item }: { item: Item }) {
           <span>{clock(len - pos)}</span>
         </div>
         {/* equal sides, so Play stays under the middle of the cover */}
-        <div className="grid w-full max-w-[516px] grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)] items-center gap-3 max-[389px]:gap-1 tab:gap-5">
+        <div className="grid w-full max-w-[516px] grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)] items-center gap-2 max-[399px]:gap-1 tab:gap-6">
           <Pill aria-label={`Speed, ${speed}×`} title="Speed" className={cx(side, 'justify-self-end')} onClick={p.faster}>
             {speed}×
           </Pill>

@@ -8,7 +8,7 @@ import { useApp } from '../app.tsx'
 import { setDark, useDark } from '../theme.ts'
 import { Face, Icon, Sheet, Switch } from '../ui.tsx'
 
-const ROW = 'flex min-h-14 w-full items-center gap-3.5 border-t border-line text-left text-base'
+const ROW = 'flex min-h-14 w-full items-center gap-3 border-t border-line text-left text-base'
 const Sign = ({ name }: { name: IconName }) => <Icon name={name} className="size-5 text-soft" />
 
 export function AccountSheet() {
@@ -27,7 +27,7 @@ export function AccountSheet() {
   }
   return (
     <Sheet slim label="Account" onClose={close}>
-      <div className="flex items-center gap-3.5 pr-11 text-[21px] tracking-[-.02em]">
+      <div className="flex items-center gap-3 pr-12 text-lg ">
         <Face name={who.name} color={who.c} />
         <span className="min-w-0 wrap-break-word">
           {who.name}
@@ -37,6 +37,15 @@ export function AccountSheet() {
       <div>
         {own && (
           <>
+            {/* wider screens have these two in the line above */}
+            <Link to="/books" onClick={close} className={`${ROW} tab:hidden`}>
+              <Sign name="shelf" />
+              All books
+            </Link>
+            <Link to="/spending" search={{ by: 'life' }} onClick={close} className={`${ROW} tab:hidden`}>
+              <Sign name="spend" />
+              Spent so far
+            </Link>
             <Link to="/files" onClick={close} className={ROW}>
               <Sign name="screen" />
               Files and access

@@ -62,20 +62,20 @@ function Screen() {
         }
       >
         <div className="w-full">
-          <div className="mb-4 flex items-center gap-2 tab:mb-5">
-            <Link to="/books" search={{ genre: b.genre }} className="flex h-11 min-w-0 items-center gap-2 rounded-[22px] bg-bar/50 pr-4 pl-3.5 text-[14px] transition-colors hover:bg-tint hover:text-acc">
+          <div className="mb-4 flex items-center gap-2 tab:mb-6">
+            <Link to="/books" search={{ genre: b.genre }} className="flex h-11 min-w-0 items-center gap-2 rounded-[22px] bg-bar/50 pr-4 pl-4 text-sm transition-colors hover:bg-tint hover:text-acc">
               <i aria-hidden="true" className="h-[18px] w-[7px] flex-none rounded-[2px]" style={{ background: clothOf(b.genre) }} />
               <span className="truncate">{b.genre}</span>
             </Link>
             {b.own?.hidden && (
-              <span className="flex flex-none items-center gap-2 px-1.5 text-[14px] text-soft">
+              <span className="flex flex-none items-center gap-2 px-2 text-sm text-soft">
                 <Icon name="hide" className="size-[18px]" />
                 Hidden
               </span>
             )}
           </div>
-          <h1 className={cx('title-1 break-words', TALL.test(b.title) && 'leading-[1.25]!')}>{b.title}</h1>
-          <p className="mt-2.5 text-[19px] text-soft">
+          <h1 className={cx('title-1 break-words', TALL.test(b.title) && 'leading-tight!')}>{b.title}</h1>
+          <p className="mt-2 text-lg text-soft">
             {by.length ? <Writers names={by} /> : b.author}
             {(b.pages || b.copies > 1) && <span className="whitespace-nowrap">, {[b.pages && `${b.pages} pages`, b.copies > 1 && `${b.copies} copies`].filter(Boolean).join(', ')}</span>}
           </p>
@@ -102,7 +102,7 @@ function About({ text }: { text: string }) {
   }, [all])
   return (
     <div className="max-w-[680px]">
-      <p ref={words} className={cx('text-[17px] leading-[1.6] text-pretty text-soft', !all && 'line-clamp-6')}>
+      <p ref={words} className={cx('prose text-base text-soft', !all && 'line-clamp-6')}>
         {text}
       </p>
       {(long || all) && (
@@ -119,7 +119,7 @@ function Held({ b }: { b: Item }) {
   const [busy, start] = useTransition()
   const { id, out, due } = b.loan!
   return (
-    <div className="raise flex items-center gap-3.5 rounded-[38px] py-3 pr-3.5 pl-3 leading-[1.3]">
+    <div className="raise flex items-center gap-3 rounded-[38px] py-3 pr-4 pl-3 leading-tight">
       <Face name={b.with!.name} color={b.with!.c} />
       <span className="min-w-0 flex-1">
         <b className="block font-medium">With {b.with!.name}</b>
@@ -128,7 +128,7 @@ function Held({ b }: { b: Item }) {
           {b.late && `, ${days(lib.today - due!)} late`}
         </span>
       </span>
-      <Pill look="go" className="tab:ml-3.5" busy={busy} onClick={() => start(async () => void (await run(bookIsBack({ data: { id } }))))}>
+      <Pill look="go" className="tab:ml-3" busy={busy} onClick={() => start(async () => void (await run(bookIsBack({ data: { id } }))))}>
         It’s back
       </Pill>
     </div>
@@ -147,14 +147,14 @@ function Parts({ b }: { b: Item }) {
     if (s && me) s.scrollLeft = me.offsetLeft - (s.clientWidth - me.offsetWidth) / 2
   }, [])
   return (
-    <div className="w-full border-t border-line pt-7">
-      <div className="flex items-center gap-3.5 leading-[1.3]">
+    <div className="w-full border-t border-line pt-6">
+      <div className="flex items-center gap-3 leading-tight">
         <Bead icon="list" />
         <span className="min-w-0 flex-1">
-          <Link to="/series/$name" params={{ name: b.series }} className="block text-[16px] font-medium break-words hover:text-acc">
+          <Link to="/series/$name" params={{ name: b.series }} className="block text-base font-medium break-words hover:text-acc">
             {b.series}
           </Link>
-          <small className="text-[14px] text-soft">{b.part == null ? 'Series' : `Part ${b.part}`}</small>
+          <small className="text-sm text-soft">{b.part == null ? 'Series' : `Part ${b.part}`}</small>
         </span>
         {parts.length > 1 && (
           <PillLink to="/series/$name" params={{ name: b.series }}>
@@ -164,8 +164,8 @@ function Parts({ b }: { b: Item }) {
       </div>
       {parts.length > 1 && (
         /* id: or the router puts the row back where it was for the part before */
-        <div className="mt-2.5">
-          <Strip of={strip} id={`parts-${b.id}`} labels={['Earlier parts', 'Later parts']} arrows="top-[35px] tab:top-[47px]" className="-mx-2 gap-3.5 px-2 pt-2 pb-3">
+        <div className="mt-2">
+          <Strip of={strip} id={`parts-${b.id}`} labels={['Earlier parts', 'Later parts']} arrows="top-[35px] tab:top-[47px]" className="-mx-2 gap-3 px-2 pt-2 pb-3">
             {parts.map((p) => (
               <Link
                 key={p.id}
@@ -178,7 +178,7 @@ function Parts({ b }: { b: Item }) {
                 data-book={p.id}
                 className={cx('w-[68px] flex-none text-center tab:w-[84px] text-sm tabular-nums', p.id === b.id ? 'font-medium text-acc' : 'text-soft')}
               >
-                <Cover look={p.look} className={cx('mb-1.5', p.id === b.id && 'outline-2 outline-offset-2 outline-acc')} />
+                <Cover look={p.look} className={cx('mb-2', p.id === b.id && 'outline-2 outline-offset-2 outline-acc')} />
                 {p.part}
               </Link>
             ))}
@@ -199,9 +199,9 @@ function More({ b }: { b: Item }) {
   const books = [...same, ...others.filter((x) => x.genre === b.genre && !same.includes(x))].slice(0, 14)
   if (!books.length) return null
   return (
-    <section aria-label="More like this" className="border-t border-line pt-7">
+    <section aria-label="More like this" className="border-t border-line pt-6">
       <h2 className="title-2">More like this</h2>
-      <Strip of={strip} id={`more-${b.id}`} labels={['Earlier books', 'More books']} arrows="top-1/2 -translate-y-1/2!" className="-mx-2 gap-4 px-2 pt-4 pb-5 tab:gap-6">
+      <Strip of={strip} id={`more-${b.id}`} labels={['Earlier books', 'More books']} arrows="top-1/2 -translate-y-1/2!" className="-mx-2 gap-4 px-2 pt-4 pb-6 tab:gap-6">
         {books.map((x) => (
           /* replace: closing goes back to where the person came from, not through every book */
           <Link key={x.id} to="/books/$id" params={{ id: String(x.id) }} replace aria-label={describe(x, lib.today)} data-book={x.id} className="w-[104px] flex-none transition-transform duration-[250ms] ease-out hover:-translate-y-1.5 tab:w-[124px]">
@@ -221,7 +221,7 @@ function Facts({ b }: { b: Item }) {
   const past = lib.loans.filter((l) => l.book === b.id && l.back != null)
   if (!facts.length && !past.length) return null
   return (
-    <div className="flex w-full flex-wrap gap-x-9 gap-y-[18px] leading-[1.3] tab:gap-x-12">
+    <div className="flex w-full flex-wrap gap-x-8 gap-y-4 leading-tight tab:gap-x-12">
       {facts.map(([what, word]) => (
         <Fact key={word} what={what} word={word} />
       ))}
@@ -233,18 +233,18 @@ function Facts({ b }: { b: Item }) {
   )
 }
 const Fact = ({ picture, what, word }: { picture?: ReactNode; what: string; word: string }) => (
-  <div className="flex min-w-0 items-center gap-2.5">
+  <div className="flex min-w-0 items-center gap-2">
     {picture}
     <span className="min-w-0">
-      <b className="block text-[16px] font-medium break-words">{what}</b>
-      <small className="text-[14px] text-soft">{word}</small>
+      <b className="block text-base font-medium break-words">{what}</b>
+      <small className="text-sm text-soft">{word}</small>
     </span>
   </div>
 )
 
 /** One line per way to have the book: paper, ebook, audiobook. */
 const Way = ({ icon, off, name, say, hot, done, children }: { icon: IconName; off: boolean; name: string; say: string; hot?: boolean; /** percent */ done?: number | null; children: ReactNode }) => (
-  <div className="flex min-h-[74px] items-center gap-3 border-t border-line last:border-b max-[360px]:gap-2 tab:gap-3.5">
+  <div className="flex min-h-[74px] items-center gap-3 border-t border-line last:border-b max-[360px]:gap-2 tab:gap-3">
     <span className="relative flex-none">
       <Bead icon={icon} off={off} />
       {done && (
@@ -255,12 +255,12 @@ const Way = ({ icon, off, name, say, hot, done, children }: { icon: IconName; of
       )}
     </span>
     <div className="min-w-0 flex-1">
-      <b className="block text-[17px] font-medium tracking-[-.015em]">
+      <b className="block text-base font-medium ">
         {name}
         {done && <span className="ml-2 font-normal text-acc tabular-nums max-tab:hidden">{done}%</span>}
       </b>
       {/* phones have room for one of the two */}
-      {done && <small className="block text-[15px] text-acc tabular-nums tab:hidden">{done}%</small>}
+      {done && <small className="block text-base text-acc tabular-nums tab:hidden">{done}%</small>}
       <small className={cx('block text-sm', hot ? 'text-hot' : 'text-soft', !!done && 'max-tab:hidden')}>{say}</small>
     </div>
     {children}
@@ -281,7 +281,7 @@ function Owner({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: 
   const main = b.paper ? null : KINDS.find((kind) => b[kind])
   return (
     <>
-      <div className="relative z-2 flex w-full gap-2.5 max-[399px]:gap-1.5">
+      <div className="relative z-2 flex w-full gap-2 max-[399px]:gap-1.5">
         {b.paper && !b.loan && (
           <Pill look="go" icon="arrow" className="max-tab:px-4 max-[399px]:[&_svg]:hidden lap:min-w-[148px]" onClick={() => open({ name: 'lend', book: b.id })}>
             Lend
@@ -316,7 +316,7 @@ function Owner({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: 
               <Way key={kind} icon={KIND_ICON[kind]} off={false} name={word} done={progress(b, kind)} say={own.hidden ? 'Hidden' : f.open ? 'Open to everyone' : faces.map((p) => first(p.name)).join(', ') || 'Only you'}>
                 <span className="flex max-tab:hidden" aria-hidden="true">
                   {faces.slice(0, 3).map((p) => (
-                    <Face key={p.id} name={p.name} color={p.c} className="-ml-2 size-[30px] border-2 border-card text-[11px] first:ml-0" />
+                    <Face key={p.id} name={p.name} color={p.c} className="-ml-2 size-[30px] border-2 border-card text-xs first:ml-0" />
                   ))}
                 </span>
                 <Pill icon={icon} label={`Who can open the ${word.toLowerCase()}`} onClick={() => open({ name: 'share', book: b.id, kind })} />
@@ -329,9 +329,9 @@ function Owner({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: 
         </div>
       )}
       {KINDS.some((kind) => !b[kind]) && (
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2">
           {KINDS.filter((kind) => !b[kind]).map((kind) => (
-            <Link key={kind} to="/upload" search={{ book: b.id, kind }} className="flex h-11 items-center gap-2 rounded-[22px] border-[1.5px] border-dashed border-edge px-3.5 text-[14px] text-soft transition-colors hover:border-acc hover:text-acc">
+            <Link key={kind} to="/upload" search={{ book: b.id, kind }} className="flex h-11 items-center gap-2 rounded-[22px] border-[1.5px] border-dashed border-edge px-4 text-sm text-soft transition-colors hover:border-acc hover:text-acc">
               <Icon name={KIND_ICON[kind]} className="size-[18px]" />
               Add {KIND_WORD[kind].toLowerCase()}
             </Link>
@@ -423,7 +423,7 @@ function Ways({ b }: { b: Item }) {
     return {
       old,
       button: (
-        <Pill look={old ? 'plain' : look()} className={wide} disabled={busy} busy={busy && at === kind} onClick={() => { setAt(kind); void (old ? cancel(old.id) : ask(kind)) }}>
+        <Pill look={old ? 'plain' : look()} className={cx(wide, kind === 'wait' && 'max-tab:px-4 max-tab:text-sm')} disabled={busy} busy={busy && at === kind} onClick={() => { setAt(kind); void (old ? cancel(old.id) : ask(kind)) }}>
           {old ? 'Cancel' : words}
         </Pill>
       ),

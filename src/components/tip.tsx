@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { beside, facing } from '#/lib/beside.ts'
 import type { IconName } from '#/lib/icons.ts'
+import { cash } from '#/lib/money.ts'
 import { type Item, KINDS, KIND_ICON, KIND_WORD, type View, backOn } from '#/lib/view.ts'
 import { Turned } from './turned.tsx'
 import { Icon, cx } from './ui.tsx'
@@ -8,18 +9,19 @@ import { Icon, cx } from './ui.tsx'
 type Shown = { el: HTMLElement; b?: Item; text?: string }
 const onShelf = (el: Element | null | undefined) => !!el?.matches('[data-spine]')
 
-function About({ b, today }: { b: Item; today: number }) {
+function About({ b, today, currency }: { b: Item; today: number; /** set where the price matters */ currency?: string }) {
   const facts: { icon: IconName; word: string; hot?: boolean }[] = [
     ...(b.loan ? [{ icon: 'cal' as const, word: b.with ? `With ${b.with.name}` : `Back ${backOn(b.loan, today)}`, hot: b.late }] : b.paper ? [{ icon: 'book' as const, word: b.copies > 1 ? `${b.copies} copies` : 'Paper' }] : []),
+    ...(currency != null && b.own?.price != null ? [{ icon: 'spend' as const, word: cash(b.own.price, currency) }] : []),
     ...KINDS.filter((k) => b[k]).map((k) => ({ icon: b[k]!.can ? KIND_ICON[k] : ('lock' as const), word: KIND_WORD[k] })),
   ]
   return (
     <>
-      <b className="line-clamp-3 text-[15px] leading-[1.45] font-medium">{b.title}</b>
-      <span className="line-clamp-2 text-[13px] leading-[1.45] text-soft">{b.author}</span>
-      <span className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px]">
+      <b className="line-clamp-3 text-base leading-normal font-medium">{b.title}</b>
+      <span className="line-clamp-2 text-sm leading-normal text-soft">{b.author}</span>
+      <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
         {facts.map((f) => (
-          <span key={f.word} className={cx('flex items-center gap-1.5', f.hot && 'text-hot')}>
+          <span key={f.word} className={cx('flex items-center gap-2', f.hot && 'text-hot')}>
             <Icon name={f.icon} className={cx('size-4', !f.hot && 'text-acc')} />
             {f.word}
           </span>
@@ -30,7 +32,7 @@ function About({ b, today }: { b: Item; today: number }) {
 }
 
 /** What the mouse or the keyboard is on: a book (`data-book`) or anything with a `title`, in the look of the site and not of the browser. Those who cannot see it have the same words in the name of the link. */
-export function Tip({ byId, today, path }: { byId: View['byId']; today: number; path: string }) {
+export function Tip({ byId, today, path, currency }: { byId: View['byId']; today: number; path: string; currency: string }) {
   const [shown, setShown] = useState<Shown | null>(null)
   const box = useRef<HTMLDivElement>(null)
   /** books on the shelf that show their cover, or are turning back */
@@ -194,11 +196,11 @@ export function Tip({ byId, today, path }: { byId: View['byId']; today: number; 
       style={{ '--from': '6px' } as CSSProperties}
       className={cx(
         'pointer-events-none fixed inset-auto z-50 m-0 w-max animate-[rise_.18s_var(--soften)] overflow-visible border-0 bg-card text-ink shadow-[0_0_0_1px_var(--line),0_18px_40px_-14px_rgb(var(--sh)/.45)]',
-        'after:absolute after:left-[var(--tail)] after:-ml-[6px] after:size-3 after:rotate-45 after:bg-card data-[below=false]:after:-bottom-[5px] data-[below=true]:after:-top-[5px]',
-        shown.b ? 'max-w-[min(280px,calc(100vw-24px))] rounded-[20px] px-4 py-3.5' : 'max-w-[240px] rounded-[14px] px-3 py-1.5 text-[13px]',
+        'after:absolute after:left-[var(--tail)] after:-ml-1.5 after:size-3 after:rotate-45 after:bg-card data-[below=false]:after:-bottom-[5px] data-[below=true]:after:-top-[5px]',
+        shown.b ? 'max-w-[min(280px,calc(100vw-24px))] rounded-[20px] px-4 py-3' : 'max-w-[240px] rounded-[14px] px-3 py-2 text-sm',
       )}
     >
-      {shown.b ? <About b={shown.b} today={today} /> : shown.text}
+      {shown.b ? <About b={shown.b} today={today} currency={path === '/spending' ? currency : undefined} /> : shown.text}
     </div>
   )
   return (

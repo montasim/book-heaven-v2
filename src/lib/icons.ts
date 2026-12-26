@@ -4,7 +4,7 @@ export const icons = {
   shelf: 'M4 4h4v15H4zM10 7h3v12h-3zM15 6l3-.8 3 13-3 .8zM2 21.5h20',
   lend: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
   arrow: 'M4 12h16M14 6l6 6-6 6',
-  spend: 'M4 20V11h4v9M10 20V4h4v16M16 20v-6h4v6M2 20h20',
+  spend: 'M2.5 6h19v12h-19zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 12h.01M18 12h.01',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   filter: 'M4 5h16l-6.500 7.500V18l-3 1.500v-7z',
   next: 'M9 5l7 7-7 7',

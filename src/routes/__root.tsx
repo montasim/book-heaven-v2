@@ -3,7 +3,8 @@ import { type ReactNode, useEffect, useLayoutEffect } from 'react'
 import { z } from 'zod'
 import { AppProvider, useApp } from '#/components/app.tsx'
 import { PlayerProvider } from '#/components/player.tsx'
-import { Top } from '#/components/top.tsx'
+import { Foot } from '#/components/foot.tsx'
+import { Top, WHOLE } from '#/components/top.tsx'
 import { applyTheme, themeScript } from '#/components/theme.ts'
 import { Empty, Page, Pill, PillLink } from '#/components/ui.tsx'
 import { isCut } from '#/lib/cut.ts'
@@ -113,9 +114,12 @@ function Door() {
   if (shut(lib, path)) return <Navigate to="/signin" search={{ to: path }} replace />
   /* a book that is not there is caught here, so the line of the site stays */
   return (
-    <CatchNotFound fallback={() => <Lost />}>
-      <Outlet />
-    </CatchNotFound>
+    <>
+      <CatchNotFound fallback={() => <Lost />}>
+        <Outlet />
+      </CatchNotFound>
+      {!WHOLE.test(path.replace(/(.)\/$/, '$1')) && <Foot />}
+    </>
   )
 }
 
