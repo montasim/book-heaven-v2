@@ -7,7 +7,7 @@ import { reminderDay, short } from '#/lib/dates.ts'
 import { record, timeline } from '#/lib/lent.ts'
 import { needsOwner } from '#/lib/spending.ts'
 import type { Loan, Person } from '#/lib/types.ts'
-import { describe, left } from '#/lib/view.ts'
+import { describe, left, whoSees } from '#/lib/view.ts'
 import { titled } from '#/lib/title.ts'
 
 export const Route = createFileRoute('/lent')({
@@ -65,6 +65,15 @@ function Lent() {
             <Icon name="plus" />
           </span>
           <b className="font-medium">Invite</b>
+        </button>
+        <button type="button" onClick={() => open({ name: 'readers' })} className="group flex items-center gap-3 text-left leading-tight">
+          <span className="grid size-[46px] place-items-center rounded-full bg-fill text-acc transition-colors group-hover:bg-tint">
+            <Icon name="eye" />
+          </span>
+          <span>
+            <b className="block font-medium">Who sees my paper books</b>
+            <small className="block text-sm text-soft">{whoSees(lib).word}</small>
+          </span>
         </button>
       </div>
     </Page>

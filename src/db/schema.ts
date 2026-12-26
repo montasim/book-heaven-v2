@@ -15,6 +15,8 @@ export const person = pgTable('person', {
   email: text().notNull(),
   color: text().notNull(),
   quiet: boolean().notNull().default(false),
+  /** may ask to borrow a paper book, and sees them all also when they are not open to everyone */
+  paper: boolean().notNull().default(false),
   inviteToken: uuid('invite_token').notNull().defaultRandom().unique(),
   joinedAt: at('joined_at'),
   removedAt: at('removed_at'),
@@ -158,6 +160,8 @@ export const setting = pgTable('setting', {
   id: integer().primaryKey().default(1),
   budget: integer().notNull().default(100),
   publicOn: boolean('public_on').notNull().default(true),
+  /** everyone sees the paper books; asking to borrow stays for the people chosen */
+  paperOn: boolean('paper_on').notNull().default(false),
 })
 
 /* Better Auth */

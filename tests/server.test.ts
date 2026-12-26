@@ -3,6 +3,7 @@ import { afterAll, beforeEach, expect, test } from 'vitest'
 import { db } from '#/db/index.ts'
 import * as s from '#/db/schema.ts'
 import { iso } from '#/lib/dates.ts'
+import { bare } from '#/lib/scan.ts'
 import { findBios } from '#/server/bio.ts'
 import { takeBack } from '#/server/change.ts'
 import { remind, runJobs } from '#/server/jobs.ts'
@@ -36,7 +37,7 @@ beforeEach(async () => {
     ...['access', 'request', 'loan', 'place', 'code', 'file', 'book', 'author', 'series', 'person', 'outbox', 'undo', 'loose', 'setting', '"user"'].map((t) => `delete from ${t}`),
     ...['access', 'request', 'loan', 'file', 'book', 'person', 'outbox', 'loose'].map((t) => `select setval('${t}_id_seq', 1, false)`),
   ].join(';')))
-  ;[maya, tariq] = await db.insert(s.person).values([{ name: 'Maya Chen', email: 'maya@example.com', color: '#fff' }, { name: 'Tariq Islam', email: 'tariq@example.com', color: '#eee' }]).returning()
+  ;[maya, tariq] = await db.insert(s.person).values([{ name: 'Maya Chen', email: 'maya@example.com', color: '#fff', paper: true }, { name: 'Tariq Islam', email: 'tariq@example.com', color: '#eee', paper: true }]).returning()
   dune = await addBook('Dune')
   secret = await addBook('Diary', { hidden: true })
 })
@@ -54,7 +55,8 @@ test('others never get money, names, hidden books or access lists', async () => 
     expect(lib.books.map((b) => b.title)).toEqual(['Dune'])
     expect(text).not.toMatch(/Tariq|tariq|1800|Harbour|Diary|k\.mp3|"who":\[|"own"/)
     expect(lib).toMatchObject({ people: [], asks: [], budget: null })
-    expect(lib.loans).toEqual([expect.objectContaining({ who: null, out: null, due: now + 14 })])
+    expect(lib.loans).toEqual(v === visitor ? [] : [expect.objectContaining({ who: null, out: null, due: now + 14 })])
+    expect(lib.books[0].paper).toBe(v !== visitor)
     expect(lib.books[0].audio).toMatchObject({ can: false })
   }
   expect((await library(as(tariq))).loans[0]).toMatchObject({ who: tariq.id, out: now })
@@ -75,9 +77,99 @@ test('with the public page off a visitor gets nothing at all', async () => {
   expect(await work.fileForViewer(as(maya), id)).not.toBeNull()
 })
 
+test('paper books are the owner’s own: others see them when the owner lets them, or have one at home', async () => {
+  const noPaper = async () => as((await db.update(s.person).set({ paper: false }).where(eq(s.person.id, maya.id)).returning())[0])
+  const both = await addBook('Both', { copies: 3, author: 'B. Oth' })
+  await addFile(both, { kind: 'ebook', key: 'ebook/b.epub', open: true })
+  const paperOnly = await addBook('Paper only', { author: 'P. Aper', series: 'Papers' })
+  await db.insert(s.author).values({ key: bare('P. Aper'), bio: 'x' })
+  await db.insert(s.series).values({ key: bare('Papers'), bio: 'x' })
+  await lendTo(both, tariq.id)
+  let m = await noPaper()
+  for (const v of [visitor, m]) {
+    const lib = await library(v)
+    expect(lib.books).toEqual([expect.objectContaining({ title: 'Both', paper: false, copies: 1, ebook: expect.objectContaining({ can: true }) })])
+    expect(lib.loans).toEqual([])
+    expect(JSON.stringify(lib)).not.toMatch(/Paper only|Dune|P\. Aper/)
+    expect([await aboutAuthor(v, 'P. Aper'), await aboutSeries(v, 'Papers')]).toEqual([null, null])
+  }
+  await expect(work.ask('m', m.person!, paperOnly, 'book')).rejects.toThrow('borrow')
+  for (const id of [paperOnly, 9999]) await expect(work.ask('m', m.person!, id, 'ebook')).rejects.toThrow('That book is gone')
+
+  /* let in: one email, everything is there, and it can be asked for */
+  expect((await work.showPaper('o', { id: maya.id, paper: true })).toast).toBe('Maya can see your paper books')
+  expect((await work.showPaper('o', { id: maya.id, paper: true })).undo).toBeNull()
+  expect((await mails()).filter((x) => x.to === 'maya@example.com')).toHaveLength(1)
+  m = as((await db.select().from(s.person).where(eq(s.person.id, maya.id)))[0])
+  expect((await library(m)).books.map((b) => [b.title, b.paper, b.copies])).toEqual([['Paper only', true, 1], ['Both', true, 3], ['Dune', true, 1]])
+  expect((await library(m)).loans).toHaveLength(1)
+  expect([(await aboutAuthor(m, 'P. Aper'))?.bio, (await aboutSeries(m, 'Papers'))?.bio]).toEqual(['x', 'x'])
+  await work.ask('m', m.person!, paperOnly, 'book')
+  await work.ask('m', m.person!, both, 'book')
+
+  /* and out again: the email goes, and the wishes are kept out of sight until they are let in again */
+  expect((await library(owner)).asks).toHaveLength(2)
+  const out = await work.showPaper('o', { id: maya.id, paper: false })
+  expect(out.toast).toBe('Hidden from Maya')
+  expect([(await library(owner)).asks, (await library(await noPaper())).asks]).toEqual([[], []])
+  expect((await mails()).filter((x) => x.to === 'maya@example.com')).toHaveLength(0)
+  await takeBack('o', out.undo!)
+  expect((await library(owner)).asks).toHaveLength(2)
+  await work.showPaper('o', { id: maya.id, paper: false })
+  /* on and off at the same moment ends as the last one that arrived, not half */
+  await Promise.all([work.showPaper('o', { id: maya.id, paper: true }), work.showPaper('o', { id: maya.id, paper: false })])
+  const [now2] = await db.select().from(s.person).where(eq(s.person.id, maya.id))
+  expect((await mails()).filter((x) => x.to === 'maya@example.com')).toHaveLength(now2.paper ? 1 : 0)
+
+  /* someone with one at home sees that one and no other, until it is back */
+  m = await noPaper()
+  await lendTo(paperOnly, maya.id)
+  expect((await library(m)).books.map((b) => [b.title, b.paper])).toEqual([['Paper only', true], ['Both', false]])
+  expect((await library(m)).loans).toEqual([expect.objectContaining({ who: maya.id, due: now + 14 })])
+  await work.askMore('m', m.person!, { loan: 2, until: iso(now + 20), note: '' })
+  expect((await library(m)).asks).toEqual([expect.objectContaining({ kind: 'late' })])
+  expect(await db.select().from(s.request)).toHaveLength(2) // the one lent, answered; the other wish still kept
+  await work.giveBack('o', 2)
+  expect(await library(m)).toMatchObject({ books: [{ title: 'Both' }], loans: [], asks: [] })
+})
+
+test('open to everyone: the paper books are there to see, and only the people chosen can borrow', async () => {
+  await db.update(s.person).set({ paper: false }).where(eq(s.person.id, maya.id))
+  const m = as({ ...maya, paper: false })
+  await lendTo(dune, tariq.id)
+  await work.saveSettings({ paperOn: true })
+  for (const v of [visitor, m]) {
+    const lib = await library(v)
+    expect(lib.books).toEqual([expect.objectContaining({ title: 'Dune', paper: true })])
+    expect(lib).toMatchObject({ loans: [], paperOn: false })
+    expect(JSON.stringify(lib)).not.toMatch(/Diary|Tariq|1800|Harbour/)
+  }
+  await db.insert(s.author).values({ key: bare('A. Writer'), bio: 'x' })
+  expect(await aboutAuthor(visitor, 'A. Writer')).not.toBeNull()
+  await expect(work.ask('m', m.person!, dune, 'wait')).rejects.toThrow('borrow')
+  expect((await library(as(tariq))).loans).toHaveLength(1)
+  expect((await library(owner)).paperOn).toBe(true)
+  expect((await work.showPaper('o', { id: maya.id, paper: true })).toast).toBe('Maya can ask to borrow now')
+  /* with the public page off, strangers get nothing, whatever this says */
+  await work.saveSettings({ publicOn: false })
+  expect((await library(visitor)).books).toEqual([])
+  await work.saveSettings({ publicOn: true, paperOn: false })
+  expect((await library(visitor)).books).toEqual([])
+})
+
+test('a stranger cannot come in for a paper book, and an invitation says what it opens', async () => {
+  await work.join('noor@example.com', { name: 'Noor Ali', book: dune, want: 'book' })
+  expect(await db.select().from(s.request)).toEqual([expect.objectContaining({ bookId: null, want: null })])
+  expect((await work.answer('o', 1, true)).toast).toBe('Noor is in')
+  await work.invite('o', { name: 'Ali', email: 'ali@example.com', paper: true })
+  await work.invite('o', { name: 'Zoe', email: 'zoe@example.com', paper: false })
+  expect((await library(owner)).people.map((p) => p.paper)).toEqual([true, true, false, true, false])
+  expect((await mails()).slice(-2).map((x) => x.subject)).toEqual(['Olive invited you to borrow books', 'Olive invited you to read books'])
+})
+
 test('a late book does not tell others how late', async () => {
   await db.insert(s.loan).values({ bookId: dune, personId: maya.id, outOn: iso(now - 20), dueOn: iso(now - 3) })
-  expect((await library(visitor)).loans[0].due).toBeNull()
+  expect((await library(as(tariq))).loans[0].due).toBeNull()
   expect((await library(as(maya))).loans[0].due).toBe(now - 3)
 })
 
@@ -213,13 +305,15 @@ test('the reminder goes out once, two days before, and not to people who turned 
 })
 
 test('a stranger asks to join for a book, is let in, and the wish is on the list', async () => {
-  await work.join('noor@example.com', { name: 'Noor Ali', book: dune, want: 'book' })
-  await work.join('noor@example.com', { name: 'Noor Ali', book: secret, want: 'book' }) // hidden: not taken over
-  await work.join('noor@example.com', { name: 'Noor Ali', book: dune, want: 'book' })
+  await addFile(dune)
+  await addFile(secret)
+  await work.join('noor@example.com', { name: 'Noor Ali', book: dune, want: 'audio' })
+  await work.join('noor@example.com', { name: 'Noor Ali', book: secret, want: 'audio' }) // hidden: not taken over
+  await work.join('noor@example.com', { name: 'Noor Ali', book: dune, want: 'audio' })
   expect(await db.select().from(s.request)).toHaveLength(1)
   expect((await work.answer('o', 1, true)).toast).toBe('Noor is in')
   const [p] = await db.select().from(s.person).where(eq(s.person.email, 'noor@example.com'))
-  expect(await db.select().from(s.request)).toEqual([expect.objectContaining({ kind: 'book', personId: p.id, bookId: dune })])
+  expect(await db.select().from(s.request)).toEqual([expect.objectContaining({ kind: 'audio', personId: p.id, bookId: dune })])
   expect((await mails()).map((m) => m.to)).toContain('noor@example.com')
 })
 
@@ -255,7 +349,7 @@ test('covers: only a real picture, swapped with undo, and never given away for a
     await local!.take(up.url.split('/').pop()!, new Request('http://x/', { method: 'PUT', body: Uint8Array.from(bytes) }))
     return up.key
   }
-  const coverOf = async (id: number, v = visitor) => (await library(v)).books.find((b) => b.id === id)?.cover
+  const coverOf = async (id: number, v = as(maya)) => (await library(v)).books.find((b) => b.id === id)?.cover
   await expect(work.saveCover('o', { id: dune, key: await put([1, 2, 3, 4]) })).rejects.toThrow('not a real picture')
   const [one, two, three] = [await put([0xff, 0xd8, 0xff, 1]), await put([0xff, 0xd8, 0xff, 2]), await put([0xff, 0xd8, 0xff, 3])]
   await work.saveCover('o', { id: dune, key: one })
@@ -299,7 +393,7 @@ test('uploads: only the real thing, only once, and the size must fit', async () 
 test('a series and a part are kept, and a part needs a series', async () => {
   const add = (more: object) => work.addBook('o', { title: 'Dune Messiah', author: 'A. Writer', genre: 'Novels & Stories', pages: null, isbn: null, about: '', series: 'Dune', part: 2, price: null, kind: 'store', shop: '', date: iso(now), ...more })
   await add({})
-  const b = (await library(visitor)).books.find((x) => x.title === 'Dune Messiah')!
+  const b = (await library(as(maya))).books.find((x) => x.title === 'Dune Messiah')!
   expect(b).toMatchObject({ series: 'Dune', part: 2, copies: 1 })
   /* the paper copy of an ebook: what was typed wins, and nothing typed keeps what is there */
   const file = await addBook('Heretics', { paper: false, series: 'Dune' })
@@ -315,6 +409,7 @@ test('a series and a part are kept, and a part needs a series', async () => {
 })
 
 test('authors: looked up once, the words of the owner win, and a hidden book gives nothing away', async () => {
+  await addFile(dune)
   await db.insert(s.book).values({ title: 'Secret', author: 'H. Idden', genre: 'Novels & Stories', boughtOn: iso(now), hidden: true })
   const asked: string[] = []
   const ask = async (_: string, whos: { name: string }[]) => whos.map(({ name }) => (asked.push(name), { bio: `About ${name}`, source: 'https://x' }))
@@ -383,6 +478,7 @@ test('reading and listening move the owner’s mark on, and nobody else’s do',
 
 test('people who wrote a book together are each their own', async () => {
   const id = await addBook('Good Omens', { paper: false, author: 'Terry Pratchett, Neil Gaiman' })
+  await addFile(id)
   await addBook('Hidden', { hidden: true, author: 'Anne Rice' })
   await addBook('Shown', { author: 'Anne' })
   /* the paper one names only the first writer: it is the same book, and nobody is lost */

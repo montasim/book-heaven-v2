@@ -53,8 +53,8 @@ const passes: Record<Show, (b: Item) => unknown> = {
 }
 
 /** What an address chooses, without what this library or this person does not have. */
-export function chosen(v: Pick<View, 'items' | 'own'>, at: { show?: string; kind?: Format; series?: string }) {
-  const show = SHOWS.find((s) => s === at.show && (s === 'here') !== v.own) ?? 'all'
+export function chosen(v: Pick<View, 'items' | 'own' | 'borrows'>, at: { show?: string; kind?: Format; series?: string }) {
+  const show = SHOWS.find((s) => s === at.show && (s === 'here' ? !v.own && v.borrows && v.items.some(passes.here) : v.own)) ?? 'all'
   return {
     show,
     /* what a guest can borrow is on paper: for them it is one more format */

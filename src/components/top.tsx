@@ -117,7 +117,7 @@ function Filter() {
   const all = allSeries(v.items)
   const formats = formatsOf(v.items)
   /* only what makes a difference */
-  const shows = (v.own ? (['lent', 'unread'] as const) : (['here'] as const)).map((k) => ({ k, n: find(v.items, { q: '', show: k, sort: 'new' }, v.own).length })).filter(({ k, n }) => k === show || (n && (k !== 'here' || n < v.paper.length)))
+  const shows = (v.own ? (['lent', 'unread'] as const) : v.borrows ? (['here'] as const) : []).map((k) => ({ k, n: find(v.items, { q: '', show: k, sort: 'new' }, v.own).length })).filter(({ k, n }) => k === show || (n && (k !== 'here' || n < v.paper.length)))
   if (!shows.length && formats.length < 2 && !all.length) return null
 
   const set = (more: { show?: Show; kind?: typeof kind; series?: string }) => void navigate({ to: '.', search: (s) => ({ ...s, ...more }), replace: true })

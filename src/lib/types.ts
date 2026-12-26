@@ -75,7 +75,7 @@ export type Loan = {
   reminded?: boolean
 }
 
-export type Person = { id: number; name: string; email: string; c: string; joined: boolean; gone: boolean; quiet: boolean }
+export type Person = { id: number; name: string; email: string; c: string; joined: boolean; gone: boolean; quiet: boolean; /** sees the paper books and may ask to borrow */ paper: boolean }
 
 export type Ask = {
   id: number
@@ -102,14 +102,16 @@ export type Library = {
   closed: boolean
   today: Day
   site: { owner: string; currency: string; contact: string; country: string; hosting: string; google: boolean }
-  me: { id: number; name: string; email: string; c: string; quiet: boolean } | null
+  me: { id: number; name: string; email: string; c: string; quiet: boolean; /** sees the paper books and may ask to borrow */ paper: boolean } | null
   publicOn: boolean
+  /** everyone sees the paper books; only the owner is told */
+  paperOn: boolean
   /** whole money per month; only the owner gets it */
   /** the month's limit; 0 when the owner has not set one, null for others */
   budget: number | null
   /** newest first */
   books: Book[]
-  /** owner: all, also past ones. reader: open ones, and their own past ones. visitor: open ones */
+  /** owner: all, also past ones. reader: their own, also past ones, and the open ones when they may borrow. visitor: none */
   loans: Loan[]
   people: Person[]
   asks: Ask[]

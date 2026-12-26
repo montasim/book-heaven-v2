@@ -38,7 +38,7 @@ export const Route = createRootRoute({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: NAME },
-      { name: 'description', content: 'Books to borrow, read and listen to.' },
+      { name: 'description', content: 'Books to read and listen to.' },
     ],
     links: [
       { rel: 'stylesheet', href: css },

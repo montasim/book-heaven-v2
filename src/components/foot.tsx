@@ -44,7 +44,7 @@ export function Foot() {
             <Link to="/" aria-label="Book Heaven, home" className="flex self-start text-xl">
               <Logo />
             </Link>
-            <p className="-mt-5 text-sm text-soft tab:mt-3">Books to borrow, read and listen to.</p>
+            <p className="-mt-5 text-sm text-soft tab:mt-3">Books to read and listen to.</p>
             <nav aria-label="Rules" className="-my-3 flex gap-6 text-sm text-soft *:flex *:min-h-11 *:items-center *:transition-colors *:hover:text-acc max-tab:order-last tab:mt-auto">
               <Link to="/terms">Terms</Link>
               <Link to="/privacy">Privacy</Link>

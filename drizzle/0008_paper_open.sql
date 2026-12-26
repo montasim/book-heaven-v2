@@ -1,0 +1,1 @@
+ALTER TABLE "setting" ADD COLUMN "paper_on" boolean DEFAULT false NOT NULL;

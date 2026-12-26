@@ -48,7 +48,8 @@ function Requests() {
 /** What they came for, if it is still there and not open to everyone by now. */
 function wish(ask: Ask, b: Item | undefined) {
   if (!b || !ask.want) return ''
-  if (ask.want === 'book' || ask.want === 'wait') return ` and borrow ${b.title}`
+  /* the paper books are not for strangers */
+  if (ask.want === 'book' || ask.want === 'wait') return ''
   return b[ask.want] && !b[ask.want]!.open ? ` and ${ask.want === 'ebook' ? 'read' : 'listen to'} ${b.title}` : ''
 }
 

@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useApp } from '#/components/app.tsx'
-import { Field, Pill, Sheet } from '#/components/ui.tsx'
+import { Field, Pill, Sheet, Switch } from '#/components/ui.tsx'
 import { invitePerson } from '#/lib/actions.ts'
 import { email as asEmail } from '#/lib/inputs.ts'
 
-export function InviteSheet() {
+export function InviteSheet(props: { paper?: boolean }) {
   const { lib, run, close } = useApp()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [paper, setPaper] = useState(!!props.paper)
   const [busy, setBusy] = useState(false)
   const known = lib.people.some((p) => !p.gone && p.email === email.trim().toLowerCase())
   const off = busy || known || !name.trim() || !asEmail.safeParse(email.trim()).success
@@ -21,7 +22,7 @@ export function InviteSheet() {
           e.preventDefault()
           if (off) return
           setBusy(true)
-          if (await run(invitePerson({ data: { name: name.trim(), email: email.trim() } }))) close()
+          if (await run(invitePerson({ data: { name: name.trim(), email: email.trim(), paper } }))) close()
           else setBusy(false)
         }}
       >
@@ -37,6 +38,10 @@ export function InviteSheet() {
               Already invited
             </p>
           )}
+          <label className="flex min-h-12 items-center gap-3 text-base">
+            {lib.paperOn ? 'Can ask to borrow' : 'Can see my paper books'}
+            <Switch checked={paper} onChange={(e) => setPaper(e.target.checked)} />
+          </label>
         </div>
         <Pill look="go" type="submit" disabled={off} busy={busy}>
           Send invitation

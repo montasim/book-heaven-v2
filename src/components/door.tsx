@@ -125,7 +125,7 @@ export function Door({ invite, book, want, to }: { invite?: Invitation; book?: n
     else if (step === 'hi' && invite)
       leaf = (
         <>
-          <Title by={invite.book && invite.due != null ? `${owner} lent you ${invite.book.title} until ${short(invite.due)}` : `${owner} opened their shelf to you`}>Hi {invite.first}</Title>
+          <Title by={invite.book && invite.due != null ? `${owner} lent you ${invite.book.title} until ${short(invite.due)}` : `${owner} opened their library to you`}>Hi {invite.first}</Title>
           <div className={STACK}>
             {lib.site.google && (
               <Pill look="go" disabled={!!busy} busy={busy === 'google'} onClick={google}>
@@ -172,7 +172,7 @@ export function Door({ invite, book, want, to }: { invite?: Invitation; book?: n
   }
 
   /* with the public page off no books are sent, so these are made up */
-  const picks = FAN.flatMap((g) => v.here.find((b) => b.genre === g) ?? [])
+  const picks = FAN.flatMap((g) => v.items.find((b) => b.genre === g) ?? [])
   const fan = picks.length ? picks : FAN.map((genre, id) => ({ id, title: '', look: dress({ id, genre, pages: null }) }))
   return (
     <Page className="relative overflow-x-clip">

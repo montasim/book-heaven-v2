@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { type ReactNode, startTransition, useOptimistic, useState } from 'react'
+import { type ReactElement, type ReactNode, startTransition, useOptimistic, useState } from 'react'
 import { saveSettings, setQuiet } from '#/lib/actions.ts'
 import { OWNER_FACE } from '#/lib/art.ts'
 import { authClient } from '#/lib/auth.ts'
@@ -82,11 +82,11 @@ export function AccountSheet() {
 }
 
 /** A row with a switch. It moves at once and goes back when saving fails. */
-function Toggle({ icon, on, save, children }: { icon: IconName; on: boolean; save: (on: boolean) => unknown; children: ReactNode }) {
+export function Toggle({ icon, on, save, children }: { icon: IconName | ReactElement; on: boolean; save: (on: boolean) => unknown; children: ReactNode }) {
   const [now, setNow] = useOptimistic(on)
   return (
     <label className={ROW}>
-      <Sign name={icon} />
+      {typeof icon === 'string' ? <Sign name={icon} /> : icon}
       {children}
       <Switch
         checked={now}

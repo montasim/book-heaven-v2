@@ -9,31 +9,39 @@ export type Access = { open: boolean; who: number[]; rightsOk: boolean; /** a na
 /** Not ready to save: a person is half added, or it is shared but not said that it may be. */
 export const unsaid = (a: Access) => (!a.open && !!a.draft) || ((a.open || a.who.length > 0) && !a.rightsOk)
 
+/** Everyone, or only some people. */
+export const Everyone = ({ label, on, onPick }: { label: string; on: boolean; onPick: (on: boolean) => void }) => (
+  <div role="group" aria-label={label} className="grid grid-cols-2 gap-3">
+    {([[true, 'Everyone', 'online'], [false, 'People I choose', 'lock']] as const).map(([open, word, icon]) => (
+      <button
+        key={word}
+        type="button"
+        aria-pressed={on === open}
+        onClick={() => open !== on && onPick(open)}
+        className={cx('grid justify-items-start gap-3 rounded-[22px] px-4 py-3 text-left text-base font-medium tab:px-5 tab:py-4 tab:text-base', on === open ? 'bg-tint shadow-[inset_0_0_0_2px_var(--acc)]' : 'shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-fill')}
+      >
+        <Icon name={icon} className="size-[22px] text-acc tab:size-[26px]" />
+        {word}
+      </button>
+    ))}
+  </div>
+)
+
 /** Who can open a file. The parts sit in the grid of the form or sheet around them. */
 export function Permit({ value: a, onChange }: { value: Access; onChange: (a: Partial<Access>) => void }) {
   const people = useApp().lib.people.filter((p) => !p.gone)
   const [adding, setAdding] = useState(false)
   return (
     <>
-      <div role="group" aria-label="Who can open it" className="grid grid-cols-2 gap-3">
-        {([[true, 'Everyone', 'online'], [false, 'People I choose', 'lock']] as const).map(([open, label, icon]) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={a.open === open}
-            onClick={() => {
-              if (open === a.open) return
-              setAdding(false)
-              /* everyone is more than was agreed to before */
-              onChange({ open, draft: false, ...(open && { rightsOk: false }) })
-            }}
-            className={cx('grid justify-items-start gap-3 rounded-[22px] px-4 py-3 text-left text-base font-medium tab:px-5 tab:py-4 tab:text-base', a.open === open ? 'bg-tint shadow-[inset_0_0_0_2px_var(--acc)]' : 'shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-fill')}
-          >
-            <Icon name={icon} className="size-[22px] text-acc tab:size-[26px]" />
-            {label}
-          </button>
-        ))}
-      </div>
+      <Everyone
+        label="Who can open it"
+        on={a.open}
+        onPick={(open) => {
+          setAdding(false)
+          /* everyone is more than was agreed to before */
+          onChange({ open, draft: false, ...(open && { rightsOk: false }) })
+        }}
+      />
       {!a.open && (
         <>
           <div role="group" aria-label="People" className="grid grid-cols-3 gap-1 tab:flex tab:flex-wrap">

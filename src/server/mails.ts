@@ -6,7 +6,7 @@ import { env, owner } from './env.ts'
 import type { Mail } from './post.ts'
 
 /* Every email the site sends. Built from tables and inline styles, because email programs know little else. */
-type P = { name: string; email: string; inviteToken: string }
+type P = { name: string; email: string; inviteToken: string; paper: boolean }
 type B = { id: number; title: string; author: string; genre: Genre; pages: number | null; skin: number | null }
 type Knot = { on: boolean; mark: string; day: string; word: string }
 
@@ -45,7 +45,10 @@ export const codeMail = (code: string) =>
   mail({ subject: `${code} is your ${NAME} code`, title: 'Your code', line: 'It works for 10 minutes', big: code })
 
 export const inviteMail = (p: P) =>
-  mail({ subject: `${owner()} invited you to borrow books`, title: `Come in, ${first(p.name)}`, line: `${owner()} opened their shelf to you`, buttons: [['See the books', to(`/invite/${p.inviteToken}`)]] })
+  mail({ subject: `${owner()} invited you to ${p.paper ? 'borrow' : 'read'} books`, title: `Come in, ${first(p.name)}`, line: `${owner()} opened their ${p.paper ? 'shelf' : 'library'} to you`, buttons: [['See the books', to(`/invite/${p.inviteToken}`)]] })
+
+export const paperMail = (p: P) =>
+  mail({ subject: `${owner()} opened their shelf to you`, title: `Have a look, ${first(p.name)}`, line: 'You can see the paper books now, and ask to borrow them', buttons: [['See the books', to(`/signin?to=${encodeURIComponent('/books?kind=paper')}`)]] })
 
 export function lentMail(p: P, b: B, out: number, due: number) {
   const day = (n: number) => iso(n).replaceAll('-', '')
@@ -76,7 +79,7 @@ export const readyMail = (p: P, b: B, kind: FileKind) =>
   })
 
 export const homeMail = (p: P, b: B) =>
-  mail({ subject: `${b.title} is back`, title: `It’s back, ${first(p.name)}`, line: 'Ask for it before someone else does', book: b, buttons: [['Ask for it', to(`/books/${b.id}`)]] })
+  mail({ subject: `${b.title} is back`, title: `It’s back, ${first(p.name)}`, line: 'Ask for it before someone else does', book: b, buttons: [['Ask for it', to(`/signin?to=/books/${b.id}`)]] })
 
 export const moreMail = (p: P, b: B, out: number, due: number) =>
   mail({

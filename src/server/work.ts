@@ -105,10 +105,10 @@ export const removeBook = (userId: string, id: number) => change(userId, async (
 
 /* ── people and lending ── */
 
-async function addPerson(c: Change, name: string, email: string, joined = false) {
+async function addPerson(c: Change, name: string, email: string, more: { joined?: boolean; paper?: boolean } = {}) {
   if (email === env.OWNER_EMAIL) throw new Oops('That is your own email')
   const people = await c.tx.select({ id: s.person.id }).from(s.person)
-  return c.add('person', { name, email, color: FACES[people.length % FACES.length], joinedAt: joined ? new Date().toISOString() : null })
+  return c.add('person', { name, email, color: FACES[people.length % FACES.length], joinedAt: more.joined ? new Date().toISOString() : null, paper: more.paper })
 }
 const byEmail = async (c: Change, email: string) => (await c.tx.select().from(s.person).where(and(eq(s.person.email, email), isNull(s.person.removedAt))))[0]
 /** Someone you add yourself no longer has to ask to join. */
@@ -139,7 +139,7 @@ export const giveBack = (userId: string, id: number) => change(userId, async (c)
   const b = await bookBy(c, l.bookId)
   await dropAll(c, 'request', await c.tx.select({ id: s.request.id }).from(s.request).where(and(eq(s.request.bookId, b.id), eq(s.request.kind, 'late'))))
   const waiting = await c.tx.select({ r: s.request, p: s.person }).from(s.request).innerJoin(s.person, eq(s.person.id, s.request.personId))
-    .where(and(eq(s.request.bookId, b.id), eq(s.request.kind, 'wait'), isNull(s.request.toldAt)))
+    .where(and(eq(s.request.bookId, b.id), eq(s.request.kind, 'wait'), isNull(s.request.toldAt), eq(s.person.paper, true)))
   if (!b.hidden) {
     for (const { r, p } of waiting) {
       await c.set('request', r.id, { toldAt: new Date().toISOString() })
@@ -149,12 +149,28 @@ export const giveBack = (userId: string, id: number) => change(userId, async (c)
   return `${b.title} is home${waiting[0] ? `. ${first(waiting[0].p.name)} is waiting` : ''}`
 })
 
-export const invite = (userId: string, name: string, email: string) => change(userId, async (c) => {
+export const invite = (userId: string, { name, email, paper }: In<typeof I.inviteIn>) => change(userId, async (c) => {
   if (await byEmail(c, email)) throw new Oops('Already invited')
-  const p = await addPerson(c, name, email)
+  const p = await addPerson(c, name, email, { paper })
   await settleJoin(c, email)
   await write(c, p.email, mails.inviteMail(p))
   return `Invited ${first(name)}`
+})
+
+/** Lets someone see every paper book and ask to borrow, or takes that back. What they asked for is kept, but hidden while they may not borrow (see library.ts). */
+export const showPaper = (userId: string, { id, paper }: In<typeof I.showPaperIn>) => change(userId, async (c) => {
+  /* one after the other: on and off again at once must end as off */
+  await c.tx.select({ id: s.person.id }).from(s.person).where(eq(s.person.id, id)).for('update')
+  const p = await personBy(c, id)
+  if (p.paper === paper) return ''
+  await c.set('person', id, { paper })
+  /* the last email about this: one that is still here has not left yet, or is only kept as a record */
+  await dropAll(c, 'outbox', await c.tx.select({ id: s.outbox.id }).from(s.outbox).where(eq(s.outbox.once, `paper-${id}`)))
+  if (paper) await write(c, p.email, mails.paperMail(p), `paper-${id}`)
+  /* through the change itself: online there is only one connection, and it is in use */
+  const [set] = await c.tx.select({ paperOn: s.setting.paperOn }).from(s.setting).where(eq(s.setting.id, 1))
+  if (set?.paperOn) return `${first(p.name)} ${paper ? 'can' : 'can’t'} ask to borrow now`
+  return paper ? `${first(p.name)} can see your paper books` : `Hidden from ${first(p.name)}`
 })
 
 export const removePerson = (userId: string, id: number) => change(userId, async (c) => {
@@ -173,11 +189,13 @@ export const removePerson = (userId: string, id: number) => change(userId, async
 
 /** Puts a wish on the owner's list, or says why there is nothing to wish for. */
 async function wish(c: Change, p: typeof s.person.$inferSelect, book: number, kind: Want) {
+  if (!isFile(kind) && !p.paper) throw new Oops('You can’t borrow the paper books')
   const b = await bookBy(c, book)
   if (b.hidden) throw new Oops('That book is gone')
   if (isFile(kind)) {
     const f = await fileFor(c, book, kind)
-    if (!f) throw new Oops(`There is no ${WORD[kind]}`)
+    /* the same answer as for no book at all, or the numbers of the paper books could be found by trying */
+    if (!f) throw new Oops(p.paper ? `There is no ${WORD[kind]}` : 'That book is gone')
     const [has] = await c.tx.select().from(s.access).where(and(eq(s.access.fileId, f.id), eq(s.access.personId, p.id)))
     if (has || f.open) return null
   } else {
@@ -227,7 +245,7 @@ export const answer = (userId: string, id: number, yes: boolean) => change(userI
       await write(c, r.email, mails.noMail(r.name, 'join'))
       return `${first(r.name)} is told no`
     }
-    const p = (await byEmail(c, r.email)) ?? (await addPerson(c, r.name, r.email, true))
+    const p = (await byEmail(c, r.email)) ?? (await addPerson(c, r.name, r.email, { joined: true }))
     /* what they came for, if it is still there and not open to everyone by now */
     if (r.bookId && r.want) await wish(c, p, r.bookId, r.want).catch((e) => { if (!(e instanceof Oops)) throw e })
     await write(c, p.email, mails.inMail(p))
@@ -272,8 +290,10 @@ export const enter = (v: Viewer, to: In<typeof I.enterIn>) => change(v.user!.id,
 })
 
 export const join = (email: string, j: In<typeof I.joinIn>) => db.transaction(async (tx) => {
-  const [b] = j.book ? await tx.select().from(s.book).where(and(eq(s.book.id, j.book), eq(s.book.hidden, false))) : []
-  const row = { name: j.name, bookId: b ? b.id : null, want: b ? (j.want ?? null) : null }
+  /* a stranger can only have come for a file: they do not see the paper books */
+  const want = j.want && isFile(j.want) ? j.want : null
+  const [b] = j.book && want ? (await tx.select({ b: s.book }).from(s.book).innerJoin(s.file, and(eq(s.file.bookId, s.book.id), eq(s.file.kind, want))).where(and(eq(s.book.id, j.book), eq(s.book.hidden, false)))).map((x) => x.b) : []
+  const row = { name: j.name, bookId: b ? b.id : null, want: b ? want : null }
   const [old] = await tx.select().from(s.request).where(and(eq(s.request.kind, 'join'), eq(s.request.email, email)))
   if (old) return void (await tx.update(s.request).set(row).where(eq(s.request.id, old.id)))
   await tx.insert(s.request).values({ kind: 'join', email, ...row })

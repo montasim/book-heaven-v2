@@ -7,8 +7,8 @@ import { answerAsk, bookIsBack } from '#/lib/actions.ts'
 import { first } from '#/lib/art.ts'
 import { cash } from '#/lib/money.ts'
 import { needsOwner } from '#/lib/spending.ts'
-import type { FileKind } from '#/lib/types.ts'
-import { FORMATS, FORMAT_ICON, FORMAT_WORD, type Item, KIND_WORD, hours, left, megabytes, whoCan } from '#/lib/view.ts'
+import type { FileKind, Person } from '#/lib/types.ts'
+import { FORMATS, FORMAT_ICON, FORMAT_WORD, type Item, KIND_WORD, hours, left, megabytes, whoCan, whoSees } from '#/lib/view.ts'
 import { titled } from '#/lib/title.ts'
 
 export const Route = createFileRoute('/files')({
@@ -26,7 +26,7 @@ const ONE = { all: 'copy', paper: 'paper book', ebook: 'ebook', audio: 'audioboo
 const MANY = { all: 'copies', paper: 'paper books', ebook: 'ebooks', audio: 'audiobooks' }
 
 function Files() {
-  const { lib, v } = useApp()
+  const { lib, v, open } = useApp()
   const { show } = Route.useSearch()
   const navigate = useNavigate()
   /* people who wait come first, then the newest files, then the newest paper books */
@@ -34,6 +34,7 @@ function Files() {
   const added = (x: Copy) => (x.k === 'paper' ? 0 : x.b[x.k]!.added!)
   const all = v.items.flatMap((b) => FORMATS.filter((k) => b[k]).map((k): Copy => ({ b, k }))).sort((x, y) => waits(y) - waits(x) || added(y) - added(x))
   const rows = all.filter((x) => !show || x.k === show)
+  const sees = whoSees(lib)
   return (
     <Page warm={needsOwner(lib, v)}>
       <Bar
@@ -54,10 +55,10 @@ function Files() {
           <span className="max-[429px]:sr-only">{(rows.length === 1 ? ONE : MANY)[show ?? 'all']}</span>
         </Count>
       </Bar>
-      <div className="py-6">
+      <div className="flex flex-wrap items-center gap-3 py-6">
         <Seg
           label="Show"
-          className="max-tab:flex"
+          className="max-tab:flex max-tab:w-full"
           item="gap-2! max-tab:flex-1 max-tab:px-1.5 [&_svg]:size-[19px] tab:[&_svg]:hidden"
           value={show ?? 'all'}
           options={[
@@ -76,6 +77,12 @@ function Files() {
           ]}
           onPick={(x) => void navigate({ to: '/files', search: { show: x === 'all' ? undefined : x }, replace: true, resetScroll: false })}
         />
+        {show === 'paper' && (
+          <Pill aria-label={`Who can see my paper books: ${sees.word}`} onClick={() => open({ name: 'readers' })}>
+            {sees.faces.length ? <Faces of={sees.faces} /> : <Icon name={sees.icon} />}
+            {sees.word === 'Only you' ? 'Only you see these' : `Seen by ${sees.word === 'Everyone' ? 'everyone' : sees.word}`}
+          </Pill>
+        )}
       </div>
       {rows.length ? (
         <ul className="cascade pb-12">
@@ -87,6 +94,14 @@ function Files() {
     </Page>
   )
 }
+
+const Faces = ({ of }: { of: Person[] }) => (
+  <span aria-hidden="true" className="-ml-2 flex">
+    {of.slice(0, 3).map((p) => (
+      <Face key={p.id} name={p.name} color={p.c} className="size-7 border-2 border-card text-xs not-first:-ml-2" />
+    ))}
+  </span>
+)
 
 /** One copy: its cover with what it is, a few words, who has it, and what to do. */
 const Line = ({ b, k, say, who, children }: Copy & { say: ReactNode; who: ReactNode; children: ReactNode }) => (
@@ -173,11 +188,7 @@ function Row({ b, k }: { b: Item; k: FileKind }) {
         <>
           <Pill className="max-tab:px-3" aria-label={`Who can open the ${word} of ${b.title}: ${can.word}`} onClick={() => open({ name: 'share', book: b.id, kind: k })}>
             {can.faces.length ? (
-              <span aria-hidden="true" className="-ml-2 flex">
-                {can.faces.slice(0, 3).map((p) => (
-                  <Face key={p.id} name={p.name} color={p.c} className="size-7 border-2 border-card text-xs not-first:-ml-2" />
-                ))}
-              </span>
+              <Faces of={can.faces} />
             ) : (
               <Icon name={can.icon} />
             )}

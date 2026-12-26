@@ -52,7 +52,8 @@ export function view(lib: Library) {
   })
   /** paper books: what the money and the shelf count */
   const paper = items.filter((b) => b.paper)
-  return { own, member: lib.role === 'member', visitor: lib.role === 'visitor', people, out, items, paper, here: paper.filter((b) => !b.loan), byId: new Map(items.map((b) => [b.id, b])), asks: lib.asks.filter((a) => a.kind !== 'wait') }
+  /* the owner lends; of the others only the people the owner chose may ask */
+  return { own, borrows: own || !!lib.me?.paper, member: lib.role === 'member', visitor: lib.role === 'visitor', people, out, items, paper, here: paper.filter((b) => !b.loan), byId: new Map(items.map((b) => [b.id, b])), asks: lib.asks.filter((a) => a.kind !== 'wait') }
 }
 export type View = ReturnType<typeof view>
 
@@ -74,6 +75,12 @@ export function whoCan(b: Item, kind: FileKind, people: Map<number, Person>) {
   if (b.own?.hidden) return { word: 'Hidden', icon: 'hide' as const, faces }
   if (f.open) return { word: 'Everyone', icon: 'online' as const, faces }
   return { word: !faces.length ? 'Only you' : faces.length === 1 ? first(faces[0].name) : `${faces.length} people`, icon: 'lock' as const, faces }
+}
+
+/** Who sees the paper books, in one or two words. For the owner. */
+export function whoSees(lib: Library) {
+  const faces = lib.paperOn ? [] : lib.people.filter((p) => p.paper)
+  return { icon: lib.paperOn ? ('online' as const) : ('lock' as const), word: lib.paperOn ? 'Everyone' : !faces.length ? 'Only you' : faces.length === 1 ? first(faces[0].name) : `${faces.length} people`, faces }
 }
 
 /** "15 h 18 min" */

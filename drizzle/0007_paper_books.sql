@@ -1,0 +1,1 @@
+ALTER TABLE "person" ADD COLUMN "paper" boolean DEFAULT false NOT NULL;

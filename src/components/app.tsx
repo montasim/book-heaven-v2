@@ -8,6 +8,7 @@ import { AccountSheet } from './sheets/account.tsx'
 import { InviteSheet } from './sheets/invite.tsx'
 import { LendSheet } from './sheets/lend.tsx'
 import { MoreSheet } from './sheets/more.tsx'
+import { ReadersSheet } from './sheets/readers.tsx'
 import { ShareSheet } from './sheets/share.tsx'
 import { Tip } from './tip.tsx'
 import { cx } from './ui.tsx'
@@ -17,7 +18,10 @@ export type SheetName =
   | { name: 'lend'; book?: number; who?: number }
   /** a reader asks to keep a book longer */
   | { name: 'more'; loan: number }
-  | { name: 'invite' }
+  /** `paper`: they are invited to see the paper books */
+  | { name: 'invite'; paper?: boolean }
+  /** who sees the paper books */
+  | { name: 'readers' }
   | { name: 'account' }
   /** who can open a file; `who` is added to the people chosen */
   | { name: 'share'; book: number; kind: FileKind; who?: number }
@@ -135,7 +139,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       )}
       {sheet?.name === 'account' && <AccountSheet />}
       {v.own && sheet?.name === 'lend' && <LendSheet book={sheet.book} who={sheet.who} />}
-      {v.own && sheet?.name === 'invite' && <InviteSheet />}
+      {v.own && sheet?.name === 'invite' && <InviteSheet paper={sheet.paper} />}
+      {v.own && sheet?.name === 'readers' && <ReadersSheet />}
       {v.own && sheet?.name === 'share' && <ShareSheet book={sheet.book} kind={sheet.kind} who={sheet.who} />}
       {v.member && sheet?.name === 'more' && <MoreSheet loan={sheet.loan} />}
       <div ref={bar} popover="manual" role="status" className="pointer-events-none fixed inset-x-3 top-auto bottom-[26px] z-50 m-0 flex w-auto justify-center overflow-visible border-0 bg-transparent p-0">

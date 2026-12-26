@@ -39,12 +39,15 @@ function Mine() {
       }),
     )
     .sort((a, b) => b.part - a.part)
+  /* someone who only reads here is not told that nothing is borrowed */
+  const started = !me.paper && media.length > 0
+  const asks = lib.asks.filter((a) => a.kind !== 'late')
 
   return (
     <Page warm={have.some((l) => l.due! < lib.today)} className="overflow-x-clip">
       <Bar
         end={
-          now && (
+          (now || started) && (
             <PillLink look="go" icon="search" label="Find a book" to="/" className="max-tab:w-12 max-tab:px-0!">
               <span className="max-tab:hidden">Find a book</span>
             </PillLink>
@@ -56,15 +59,15 @@ function Mine() {
 
       {now ? (
         <Borrowed loan={now} b={v.byId.get(now.book)!} />
-      ) : (
-        <Empty scene="bag" title="Nothing borrowed">
+      ) : !started && (
+        <Empty scene="bag" title={me.paper || past.length ? 'Nothing borrowed' : 'No books yet'}>
           <PillLink look="go" to="/">
             Find a book
           </PillLink>
         </Empty>
       )}
 
-      <div className="flex flex-wrap gap-x-12 gap-y-6 border-t border-line pt-6 pb-12">
+      <div className={cx('flex flex-wrap gap-x-12 gap-y-6 pt-6 pb-12', (now || !started) && 'border-t border-line empty:hidden')}>
         {media.length > 0 && (
           <Row title="Read and listen">
             {media.map(({ b, kind, note }) => (
@@ -95,21 +98,21 @@ function Mine() {
               ))}
           </Row>
         )}
-        <Row title="Asked for">
-          {lib.asks
-            .filter((a) => a.kind !== 'late')
-            .map((a) => {
+        {(me.paper || asks.length > 0) && (
+          <Row title="Asked for">
+            {asks.map((a) => {
               const b = v.byId.get(a.book!)!
               const note = a.kind === 'wait' ? (b.loan ? `Back ${backOn(b.loan)}` : 'It’s back') : a.kind === 'ebook' || a.kind === 'audio' ? KIND_WORD[a.kind] : 'Waiting'
               return <ToBook key={a.id} b={b} note={note} />
             })}
-          <Link to="/" className={cx(SMALL, 'text-sm')}>
-            <span className="mb-2 grid aspect-2/3 w-[68px] place-items-center rounded-md text-acc shadow-[inset_0_0_0_1.5px_var(--edge)]">
-              <Icon name="plus" />
-            </span>
-            Ask
-          </Link>
-        </Row>
+            <Link to="/" className={cx(SMALL, 'text-sm')}>
+              <span className="mb-2 grid aspect-2/3 w-[68px] place-items-center rounded-md text-acc shadow-[inset_0_0_0_1.5px_var(--edge)]">
+                <Icon name="plus" />
+              </span>
+              Ask
+            </Link>
+          </Row>
+        )}
         {past.length > 0 && (
           <Row title="Had before">
             {past.map((l) => (

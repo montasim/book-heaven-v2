@@ -82,7 +82,7 @@ const book = (t: string) => books.find((b) => b.title === t)!
 
 const PEOPLE = ['Maya Chen', 'Tariq Islam', 'Elena Rossi', 'Sam Okafor', 'Priya Nair']
 const people = await db.insert(s.person).values(PEOPLE.map((name, i) => ({
-  name, email: `${name.split(' ')[0].toLowerCase()}@example.com`, color: FACES[i], joinedAt: name === 'Priya Nair' ? null : new Date().toISOString(),
+  name, email: `${name.split(' ')[0].toLowerCase()}@example.com`, color: FACES[i], joinedAt: name === 'Priya Nair' ? null : new Date().toISOString(), paper: i < 3,
 }))).returning()
 
 const LOANS: [string, number, string, string, string?][] = [

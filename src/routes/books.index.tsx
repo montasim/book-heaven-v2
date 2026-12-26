@@ -10,7 +10,7 @@ import { long } from '#/lib/dates.ts'
 import { cash } from '#/lib/money.ts'
 import { furthest } from '#/lib/progress.ts'
 import { SHOWS, chosen, find, month, shelves } from '#/lib/shelf.ts'
-import { FORMATS, FORMAT_WORD, type Item, MARK_WORD, formatsOf } from '#/lib/view.ts'
+import { FORMATS, FORMAT_WORD, type Item, KINDS, MARK_WORD, formatsOf } from '#/lib/view.ts'
 import { allSeries } from '#/lib/series.ts'
 import { titled } from '#/lib/title.ts'
 import { GENRES } from '#/lib/types.ts'
@@ -49,7 +49,9 @@ function Screen() {
   /* every number is what you get when you press it: the search and the other choices count too */
   const count = (more: Partial<typeof now>) => find(v.items, { ...now, ...more }, v.own).length
   const formats = formatsOf(v.items)
-  const lent = v.here.length < v.paper.length
+  const lent = v.borrows && v.here.length > 0 && v.here.length < v.paper.length
+  /* what a guest can open or borrow now */
+  const any = v.own ? [] : v.items.filter((b) => (v.borrows && b.paper && !b.loan) || KINDS.some((k) => b[k]?.can))
   const ways = [
     { value: 'all' as const, word: 'All', n: count({ show: v.own ? show : 'all', kind: undefined }) },
     ...formats.map(({ k }) => ({ value: k, word: FORMAT_WORD[k], n: count({ show: v.own ? show : 'all', kind: k }) })),
@@ -109,8 +111,8 @@ function Screen() {
             {v.own && <option value="price">Sort: price</option>}
           </select>
         )}
-        {!v.own && v.here.length > 0 && (
-          <Pill icon="shuffle" aria-label="Surprise me" title="Opens any book" aria-description="Opens any book" className="ml-auto max-tab:w-12 max-tab:px-0!" onClick={(e) => openBook(v.here[Math.floor(Math.random() * v.here.length)], e.currentTarget)}>
+        {any.length > 0 && (
+          <Pill icon="shuffle" aria-label="Surprise me" title="Opens any book" aria-description="Opens any book" className="ml-auto max-tab:w-12 max-tab:px-0!" onClick={(e) => openBook(any[Math.floor(Math.random() * any.length)], e.currentTarget)}>
             <span className="max-tab:hidden">Surprise me</span>
           </Pill>
         )}

@@ -243,7 +243,7 @@ const Fact = ({ picture, what, word }: { picture?: ReactNode; what: string; word
 )
 
 /** One line per way to have the book: paper, ebook, audiobook. */
-const Way = ({ icon, off, name, say, hot, done, children }: { icon: IconName; off: boolean; name: string; say: string; hot?: boolean; /** percent */ done?: number | null; children: ReactNode }) => (
+const Way = ({ icon, off, name, say, hot, done, children }: { icon: IconName; off: boolean; name: string; say: string; hot?: boolean; /** percent */ done?: number | null; children?: ReactNode }) => (
   <div className="flex min-h-[74px] items-center gap-3 border-t border-line last:border-b max-[360px]:gap-2 tab:gap-3">
     <span className="relative flex-none">
       <Bead icon={icon} off={off} />
@@ -429,10 +429,10 @@ function Ways({ b }: { b: Item }) {
       ),
     }
   }
-  const paper = b.paper && !mine ? asking(paperKind, b.loan ? 'Tell me when it’s back' : 'Ask to borrow') : null
+  const paper = b.paper && !mine && v.borrows ? asking(paperKind, b.loan ? 'Tell me when it’s back' : 'Ask to borrow') : null
   return (
     <div className={ways}>
-      {b.paper && (
+      {b.paper && (mine || v.borrows) && (
         <Way
           icon="book"
           off={!!b.loan}
@@ -465,6 +465,8 @@ function Ways({ b }: { b: Item }) {
           </Way>
         )
       })}
+      {/* there to see, and last: nothing can be done with it */}
+      {b.paper && !mine && !v.borrows && <Way icon="book" off name="Paper book" say="Not for borrowing" />}
     </div>
   )
 }

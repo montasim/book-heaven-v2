@@ -13,7 +13,7 @@ const loan = (id: number, due: number | null): Loan => ({ id, book: id, due, who
 const items = (books: Book[], loans: Loan[] = [], role: Library['role'] = 'owner') =>
   view({
     role, peek: false, stranger: null, closed: false, today: TODAY, site: { owner: '', currency: '$', contact: '', country: '', hosting: '', google: false },
-    me: null, publicOn: true, budget: 100, books, loans, people: [{ id: 1, name: 'Maya Reader', email: '', c: '#fff', joined: true, quiet: false, gone: false }], asks: [],
+    me: null, publicOn: true, paperOn: false, budget: 100, books, loans, people: [{ id: 1, name: 'Maya Reader', email: '', c: '#fff', joined: true, quiet: false, paper: false, gone: false }], asks: [],
   }).items
 const ids = (list: { id: number }[]) => list.map((b) => b.id)
 const all = { q: '', show: 'all', sort: 'new' } as const
@@ -37,10 +37,14 @@ test('a long series counts as one book when the shelves are ordered', () => {
 test('an address chooses only what is there, and what this person may see', () => {
   const list = items([book(1, { series: 'Dune' }), book(2, { paper: false, ebook: file(true) })])
   const at = { show: 'lent', kind: 'audio', series: 'dune' } as const
-  expect(chosen({ items: list, own: true }, at)).toEqual({ show: 'lent', kind: undefined, series: 'Dune' })
-  expect(chosen({ items: list, own: false }, { ...at, kind: 'ebook', series: 'Gone' })).toEqual({ show: 'all', kind: 'ebook', series: undefined })
-  expect(chosen({ items: list, own: false }, { show: 'here', kind: 'ebook' })).toEqual({ show: 'here', kind: undefined, series: undefined })
-  expect(chosen({ items: list, own: true }, { show: 'here' }).show).toBe('all')
+  expect(chosen({ items: list, own: true, borrows: true }, at)).toEqual({ show: 'lent', kind: undefined, series: 'Dune' })
+  expect(chosen({ items: list, own: false, borrows: true }, { ...at, kind: 'ebook', series: 'Gone' })).toEqual({ show: 'all', kind: 'ebook', series: undefined })
+  expect(chosen({ items: list, own: false, borrows: true }, { show: 'here', kind: 'ebook' })).toEqual({ show: 'here', kind: undefined, series: undefined })
+  expect(chosen({ items: list, own: true, borrows: true }, { show: 'here' }).show).toBe('all')
+  /* paper books that are only there to see */
+  expect(chosen({ items: list, own: false, borrows: false }, { show: 'here', kind: 'paper' })).toMatchObject({ show: 'all', kind: 'paper' })
+  /* an old link, for someone who sees no paper books */
+  expect(chosen({ items: items([book(2, { paper: false, ebook: file(true) })]), own: false, borrows: true }, { show: 'here', kind: 'paper' })).toMatchObject({ show: 'all', kind: undefined })
 })
 
 test('the parts of a series stand together, in order', () => {

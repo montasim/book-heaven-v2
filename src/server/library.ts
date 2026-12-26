@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, like, or } from 'drizzle-orm'
+import { and, desc, eq, exists, inArray, isNotNull, isNull, like, or } from 'drizzle-orm'
 import { db } from '#/db/index.ts'
 import * as s from '#/db/schema.ts'
 import { bare, writers } from '#/lib/scan.ts'
@@ -16,17 +16,28 @@ export const remindKey = (l: { id: number; dueOn: string }) => `remind-${l.id}-$
 
 export async function settings() {
   const [row] = await db.select().from(s.setting).where(eq(s.setting.id, 1))
-  return row ?? { id: 1, budget: 0, publicOn: true }
+  return row ?? { id: 1, budget: 0, publicOn: true, paperOn: false }
 }
 
 /** Covers are served by their random name, and others never get the name of a hidden book's cover. */
 export const coverUrl = (key: string | null) => key && `/api/covers/${key.slice('cover/'.length)}`
 
+/** The paper books are the owner's own. Only the people the owner chose may borrow them, or know which are lent. */
+const borrows = (v: Viewer) => v.role === 'owner' || !!v.person?.paper
+
+/** The one rule for which books this person sees: what they can read or listen to here, the paper books if they may see those, and what they have at home, also when it is hidden from everyone else. */
+function visible(v: Viewer, paperOn: boolean) {
+  if (v.role === 'owner') return undefined
+  const held = v.person && db.select({ id: s.loan.bookId }).from(s.loan).where(and(eq(s.loan.personId, v.person.id), isNull(s.loan.backOn)))
+  const file = paperOn || borrows(v) ? undefined : exists(db.select({ id: s.file.id }).from(s.file).where(eq(s.file.bookId, s.book.id)))
+  return or(and(eq(s.book.hidden, false), file), held ? inArray(s.book.id, held) : undefined)
+}
+
 /** The authors and series of the books this person can see. */
 async function seen(v: Viewer) {
-  if (v.role === 'visitor' && !(await settings()).publicOn) return []
-  const held = v.person && db.select({ id: s.loan.bookId }).from(s.loan).where(and(eq(s.loan.personId, v.person.id), isNull(s.loan.backOn)))
-  return db.select({ author: s.book.author, series: s.book.series }).from(s.book).where(v.role === 'owner' ? undefined : or(eq(s.book.hidden, false), held ? inArray(s.book.id, held) : undefined))
+  const { publicOn, paperOn } = await settings()
+  if (v.role === 'visitor' && !publicOn) return []
+  return db.select({ author: s.book.author, series: s.book.series }).from(s.book).where(visible(v, paperOn))
 }
 const about = async (t: typeof s.author | typeof s.series, name: string) => (await db.select({ bio: t.bio, source: t.source }).from(t).where(eq(t.key, bare(name))))[0] ?? null
 export const aboutAuthor = async (v: Viewer, name: string) => (writers(name).length === 1 && byAuthor(await seen(v), name).length ? about(s.author, name) : null)
@@ -40,7 +51,7 @@ export function mayOpen(v: Pick<Viewer, 'role' | 'person'>, publicOn: boolean, h
   return open && (publicOn || v.role === 'member')
 }
 
-/** Everything `v` may know. Others never get prices, shops, hidden books, or who has a book. */
+/** Everything `v` may know. Others never get prices, shops, hidden books, or who has a book, and paper books only when they may see them. */
 export async function library(real: Viewer, peek = false): Promise<Library> {
   const v: Viewer = peek && real.role === 'owner' ? { user: null, role: 'visitor', person: null } : real
   const own = v.role === 'owner'
@@ -58,15 +69,16 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     closed,
     today: now,
     site: { owner: env.OWNER_NAME, currency: env.CURRENCY, contact: env.CONTACT_EMAIL, country: env.COUNTRY, hosting: env.HOSTING_COMPANY, google },
-    me: own ? { id: 0, name: env.OWNER_NAME, email: v.user!.email, c: '', quiet: false } : v.person ? { id: v.person.id, name: v.person.name, email: v.person.email, c: v.person.color, quiet: v.person.quiet } : null,
+    me: own ? { id: 0, name: env.OWNER_NAME, email: v.user!.email, c: '', quiet: false, paper: true } : v.person ? { id: v.person.id, name: v.person.name, email: v.person.email, c: v.person.color, quiet: v.person.quiet, paper: v.person.paper } : null,
     publicOn: set.publicOn,
+    paperOn: own && set.paperOn,
     budget: own ? set.budget : null,
     books: [], loans: [], people: [], asks: [],
   }
   if (closed) return base
 
-  const [books, files, accesses, loans, people, requests, places, reminders] = await Promise.all([
-    db.select().from(s.book).orderBy(desc(s.book.boughtOn), desc(s.book.id)),
+  const [seen, files, accesses, loans, people, requests, places, reminders] = await Promise.all([
+    db.select().from(s.book).where(visible(v, set.paperOn)).orderBy(desc(s.book.boughtOn), desc(s.book.id)),
     db.select().from(s.file),
     db.select().from(s.access),
     db.select().from(s.loan).orderBy(s.loan.outOn, s.loan.id),
@@ -76,9 +88,12 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     own ? db.select({ key: s.outbox.once }).from(s.outbox).where(and(like(s.outbox.once, 'remind-%'), isNotNull(s.outbox.sentAt))) : [],
   ])
 
-  /* a book you have at home stays yours to see, also when it is hidden from everyone else */
   const held = new Set(v.person ? loans.filter((l) => l.personId === v.person!.id && !l.backOn).map((l) => l.bookId) : [])
-  const seen = own ? books : books.filter((b) => !b.hidden || held.has(b.id))
+  const may = borrows(v)
+  const paper = may || set.paperOn
+  /* asked for on paper, by someone who may not see the paper books any more: waits until they may again */
+  const see = new Set(people.filter((p) => p.paper).map((p) => p.id))
+  const live = (r: (typeof requests)[number]) => (r.kind !== 'book' && r.kind !== 'wait') || (own ? see.has(r.personId!) : may)
   const shown = new Set(seen.map((b) => b.id))
   const at = new Map(places.map((p) => [p.fileId, p.at]))
   const fileOf = (bookId: number, kind: FileKind, hidden: boolean): BookFile | null => {
@@ -97,20 +112,20 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     const mine = v.person?.id === l.personId
     const due = day(l.dueOn)
     if (own || mine) return { id: l.id, book: l.bookId, who: l.personId, out: day(l.outOn), due, back: l.backOn ? day(l.backOn) : null, ...(own ? { reminded: reminded.has(remindKey(l)) } : {}) }
-    if (l.backOn) return null
+    if (l.backOn || !may) return null
     return { id: l.id, book: l.bookId, who: null, out: null, due: due >= now ? due : null, back: null }
   }
 
   return {
     ...base,
     books: seen.map((b) => ({
-      id: b.id, title: b.title, author: b.author, genre: OLD_GENRES[b.genre] ?? b.genre, pages: b.pages, about: b.about, series: b.series, part: b.part, skin: b.skin, cover: coverUrl(b.cover), paper: b.paper, copies: b.copies,
+      id: b.id, title: b.title, author: b.author, genre: OLD_GENRES[b.genre] ?? b.genre, pages: b.pages, about: b.about, series: b.series, part: b.part, skin: b.skin, cover: coverUrl(b.cover), paper: b.paper && (paper || held.has(b.id)), copies: paper ? b.copies : 1,
       ebook: fileOf(b.id, 'ebook', b.hidden),
       audio: fileOf(b.id, 'audio', b.hidden),
       ...(own ? { own: { price: b.price, kind: b.shopKind, shop: b.shop, date: day(b.boughtOn), mark: b.mark, hidden: b.hidden, isbn: b.isbn } } : {}),
     })),
     loans: loans.map(loanOf).filter((l) => !!l && (shown.has(l.book))) as Loan[],
-    people: people.map((p): Person => ({ id: p.id, name: p.removedAt ? 'Former reader' : p.name, email: p.removedAt ? '' : p.email, c: p.removedAt ? '#d5d9e6' : p.color, joined: !!p.joinedAt, gone: !!p.removedAt, quiet: p.quiet })),
-    asks: requests.map((r): Ask => ({ id: r.id, kind: r.kind, who: r.personId, book: r.bookId, until: r.until ? day(r.until) : null, note: r.note, name: r.name, email: r.email, want: r.want })).filter((r) => own || (r.book != null && shown.has(r.book))),
+    people: people.map((p): Person => ({ id: p.id, name: p.removedAt ? 'Former reader' : p.name, email: p.removedAt ? '' : p.email, c: p.removedAt ? '#d5d9e6' : p.color, joined: !!p.joinedAt, gone: !!p.removedAt, quiet: p.quiet, paper: p.paper && !p.removedAt })),
+    asks: requests.filter(live).map((r): Ask => ({ id: r.id, kind: r.kind, who: r.personId, book: r.bookId, until: r.until ? day(r.until) : null, note: r.note, name: r.name, email: r.email, want: r.want })).filter((r) => own || (r.book != null && shown.has(r.book))),
   }
 }
