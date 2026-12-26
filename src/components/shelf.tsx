@@ -1,121 +1,120 @@
-import { Link, useNavigate } from '@tanstack/react-router'
-import type { CSSProperties } from 'react'
+import { Link } from '@tanstack/react-router'
+import { type CSSProperties, useRef } from 'react'
 import { first } from '#/lib/art.ts'
-import { type Spine, hang, rack } from '#/lib/shelf.ts'
-import { backOn, describe, left } from '#/lib/view.ts'
+import { type chosen, shelves } from '#/lib/shelf.ts'
+import { type Item, backOn, describe, left } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
-import { SPINE } from './pulled.tsx'
+import { Back, SPINE } from './pulled.tsx'
 import { Scene } from './scene.tsx'
-import { Face, cx } from './ui.tsx'
+import { Strip } from './strip.tsx'
+import { Subjects } from './subjects.tsx'
+import { Cover, Face, Icon, cx } from './ui.tsx'
 
-const bySubject = (genre: string) => ({ to: '/books', search: { sort: 'genre', q: genre } }) as const
+/* one after the other, but nobody waits for the ones out of sight */
+const rise = (i: number): CSSProperties => ({ animationDelay: `${Math.min(i, 24) * 22}ms` })
+type Choice = ReturnType<typeof chosen>
+const move = 'flex-none animate-[rise_.5s_var(--soften)_backwards] [--from:46px] transition-transform duration-[220ms] ease-out hover:-translate-y-2.5'
 
-function Book({ b, x, w, today }: Spine & { today: number }) {
-  const navigate = useNavigate()
+/** Who would like to borrow it; only the owner knows. */
+const Wanted = ({ b }: { b: Item }) => b.wanted && <Face name={b.wanted.name} color={b.wanted.c} className="absolute top-1.5 left-1/2 size-[34px] -translate-x-1/2 border-2 border-card text-[12px]" />
+
+function Spine({ b, i, today }: { b: Item; i: number; today: number }) {
   return (
     <Link
       to="/books/$id"
       params={{ id: String(b.id) }}
       aria-label={describe(b, today)}
-      /* a hundred stops would be too many for the keyboard: the subjects below lead to the same books */
+      data-book={b.id}
+      /* a hundred stops would be too many for the keyboard: the name of the shelf leads to the same books */
       tabIndex={-1}
       /* a click takes it from the shelf (see app.tsx); one that is lent is not here */
       data-spine={b.loan ? undefined : ''}
-      onClick={(e) => {
-        /* too thin for a finger: opens the subject */
-        if (!matchMedia('(max-width: 760px)').matches) return
-        e.preventDefault()
-        void navigate(bySubject(b.genre))
-      }}
-      className={cx(
-        'group absolute bottom-0 animate-[rise_.5s_var(--soften)_backwards] [--from:46px] rounded-[3px_3px_1px_1px] transition-transform duration-[220ms] ease-out hover:z-4 hover:-translate-y-3.5',
-        b.loan
-          ? cx('border-[1.5px] border-b-0 border-dashed bg-[color-mix(in_srgb,var(--card)_70%,transparent)]', b.late ? 'border-hot' : 'border-edge')
-          : SPINE,
-        !b.paper && !b.loan && 'opacity-[.62] shadow-[inset_0_0_0_1.5px_rgb(255_255_255/.55)]',
-      )}
-      style={{ animationDelay: `${Math.round(x * 5)}ms`, left: `${x}%`, width: `${w}%`, height: `calc(var(--t) * ${b.look.h})`, color: b.look.a, '--c': b.look.c, '--cd': b.look.cDark } as CSSProperties}
+      className={cx(move, 'relative rounded-[3px_3px_1px_1px]', b.loan ? cx('border-[1.5px] border-b-0 border-dashed', b.late ? 'border-hot text-hot' : 'border-edge text-soft') : SPINE)}
+      style={{ ...rise(i), width: 38 + b.look.w * 0.35, height: `calc(var(--t) * ${b.look.h})`, '--c': b.look.c, ...(!b.loan && { color: b.look.t }) } as CSSProperties}
     >
-      <span
-        className={cx(
-          'raise pointer-events-none invisible absolute bottom-[calc(100%+12px)] max-w-72 rounded-[18px] px-4 py-[9px] text-[14px] font-medium whitespace-nowrap text-ink opacity-0 group-hover:visible group-hover:opacity-100 max-tab:hidden',
-          x < 12 ? 'left-0' : x > 86 ? 'right-0' : 'left-1/2 -translate-x-1/2',
-        )}
-      >
-        <span className="block truncate">{b.title}</span>
-        <small className="block truncate text-[13px] font-normal text-soft">{b.loan ? (b.with ? `With ${b.with.name}` : `Back ${backOn(b.loan, today)}`) : b.wanted ? `${b.wanted.name} wants this` : b.author}</small>
-      </span>
-      {b.wanted && (
-        <Face name={b.wanted.name} color={b.wanted.c} className="absolute bottom-[calc(100%+7px)] left-1/2 size-[30px] -translate-x-1/2 border-3 border-card text-[11px] shadow-[0_6px_14px_-4px_rgb(var(--sh)/.35)] tab:size-[34px] tab:text-[12px]" />
-      )}
+      <Back b={b} />
+      <Wanted b={b} />
     </Link>
   )
 }
 
-/** Every book as one picture, and under it the ones that are out. */
-export function Shelf() {
-  const { lib, v } = useApp()
-  const { spines, plates } = rack(v.items)
-  const hung = hang(spines, lib.today)
-  /* nothing is out: the shelf takes the room */
-  const alone = !hung.length && !!v.items.length
-  const item = cx('group animate-[rise_.6s_.35s_var(--soften)_backwards] [--from:-26px] grid flex-none justify-items-center gap-[7px] text-center text-[13px] leading-tight max-tab:grid-cols-[minmax(0,1fr)] tab:absolute tab:top-[calc(var(--t)*var(--y))] tab:left-[var(--x)] tab:w-auto tab:-translate-x-1/2 tab:text-[14px]', v.own ? 'w-[68px]' : 'w-24')
+/** One board with the books of a subject: their backs, and one that faces the room. */
+function Board({ genre, books, front, choice, today }: ReturnType<typeof shelves>[number] & { choice: Choice; today: number }) {
+  const strip = useRef<HTMLDivElement>(null)
+  /* near the start, so a phone shows it too */
+  const place = Math.min(3, Math.floor(books.length / 2))
+  const face = front && (
+    <Link key={front.id} to="/books/$id" params={{ id: String(front.id) }} aria-label={describe(front, today)} data-book={front.id} className={cx(move, 'relative focus-visible:z-1')} style={rise(place)}>
+      <Cover look={front.look} title={front.title} author={front.author} className="w-[calc(var(--t)*122)]" />
+      <Wanted b={front} />
+    </Link>
+  )
   return (
-    <div className={cx('pt-5 [--t:.92px] tab:flex tab:flex-1 tab:flex-col tab:justify-center tab:pt-2', alone ? 'pb-6 tab:[--t:clamp(1px,.165vh,2px)]' : 'tab:[--t:clamp(.86px,.112vh,1.3px)]')}>
-      <div className="no-bar max-tab:-mx-4 max-tab:overflow-x-auto max-tab:px-4">
-        <div className="relative h-[calc(var(--t)*232)] max-tab:mr-4 max-tab:w-[1500px]">
-          {spines.map((s) => (
-            <Book key={s.b.id} {...s} today={lib.today} />
-          ))}
-        </div>
-        <div className="raise relative h-11 rounded-[7px] text-[13.5px] text-soft max-tab:mr-4 max-tab:w-[1500px] tab:h-[34px]">
-          {plates.map((p) => (
-            <Link key={p.genre} {...bySubject(p.genre)} className="absolute top-0 flex h-full items-center pr-0.5 pl-1.5 whitespace-nowrap -outline-offset-3 hover:text-ink" style={{ left: `${p.x}%` }}>
-              {p.genre}
-            </Link>
-          ))}
-        </div>
+    <section aria-label={genre} className="max-w-full min-w-[min(100%,240px)] grow">
+      <h2 className="title-2 mb-1 flex">
+        <Link to="/books" search={{ genre, ...choice }} className="group/name flex min-h-11 items-center gap-1.5 transition-colors hover:text-acc">
+          {genre}
+          <Icon name="next" className="size-[18px] text-soft transition group-hover/name:translate-x-0.5 group-hover/name:text-acc" />
+        </Link>
+      </h2>
+      <Strip of={strip} id={`shelf-${Object.values(choice).join()}-${genre}`} labels={['Earlier books', 'More books']} arrows="top-1/2 -translate-y-1/2!" /* as tall as the tallest book, so boards side by side are level */ className="-mb-1.5 min-h-[calc(var(--t)*202+22px)] items-end gap-2 pt-4 pb-1.5">
+        {books.slice(0, place).map((b, i) => (
+          <Spine key={b.id} b={b} i={i} today={today} />
+        ))}
+        {face}
+        {books.slice(place).map((b, i) => (
+          <Spine key={b.id} b={b} i={place + 1 + i} today={today} />
+        ))}
+      </Strip>
+      <div className="h-3 rounded-[4px] bg-bar shadow-[inset_0_1px_0_var(--hi),0_14px_22px_-10px_rgb(var(--sh)/calc(.35*var(--k)))]" />
+    </section>
+  )
+}
+
+/** The books on their boards; `choice` is why these and not all (see top.tsx). */
+export function Shelf({ items, choice }: { items: Item[]; choice: Choice }) {
+  const { lib, v } = useApp()
+  if (!items.length)
+    return (
+      <div className="title-2 grid justify-items-center gap-1 py-10 text-center">
+        <Scene name={v.items.length ? 'search' : 'first'} className="h-[200px]" />
+        <p>{v.items.length ? 'Not on the shelf' : 'No books yet'}</p>
       </div>
-      {!alone && <div className="no-bar relative tab:h-[calc(var(--t)*214)] max-tab:mt-3 max-tab:mb-1 max-tab:flex max-tab:justify-between max-tab:gap-1 max-tab:-mx-4 max-tab:overflow-x-auto max-tab:px-4 max-tab:pt-1.5 max-tab:pb-1">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[calc(var(--t)*160)] w-full animate-[arrive_.8s_.4s_backwards] overflow-visible fill-none max-tab:hidden">
-          {hung.map(({ b, from, x, y }) => (
-            <path key={b.id} d={`M${from} 0C${from} ${y * 0.47} ${x} ${y * 0.156} ${x} ${y / 1.6}`} strokeWidth="1.5" vectorEffect="non-scaling-stroke" className={b.late ? 'stroke-hot' : 'stroke-edge'} />
-          ))}
-        </svg>
-        {hung.map(({ b, due, x, y }) => {
-          const style = { '--x': `${x}%`, '--y': y } as CSSProperties
-          if (!b.with)
-            return (
-              <Link key={b.id} to="/books/$id" params={{ id: String(b.id) }} aria-label={`${b.title}, back ${backOn(b.loan!, lib.today)}`} className={item} style={style}>
-                <span className="raise block w-full rounded-[14px] px-2 pt-3 pb-[11px] text-[12px] leading-[1.2] text-soft transition-transform duration-200 group-hover:-translate-y-[3px] tab:px-4 tab:text-[13px] tab:before:mx-auto tab:before:mb-[7px] tab:before:block tab:before:size-2 tab:before:rounded-full tab:before:bg-field tab:before:shadow-[inset_0_1px_2px_rgb(var(--sh)/.35)]">
-                  <em className="mb-[3px] block truncate font-medium text-ink not-italic tab:hidden">{b.title}</em>
-                  Back
-                  <b className="font-medium tracking-[-.02em] whitespace-nowrap text-ink max-tab:ml-1 tab:block tab:text-[17px]">{backOn(b.loan!, lib.today)}</b>
-                </span>
-              </Link>
-            )
-          const l = left(due, lib.today)
-          return (
-            <Link key={b.id} to="/lent" aria-label={`${b.with.name} has ${b.title}, ${l.n} ${l.unit}`} className={item} style={style}>
-              <Face
-                name={b.with.name}
-                color={b.with.c}
-                className={cx('size-14 border-4 text-[16px] shadow-[0_10px_22px_-6px_rgb(var(--sh)/calc(.2*var(--k)))] transition-transform duration-200 group-hover:scale-106 tab:size-[calc(var(--t)*60)] tab:text-[calc(var(--t)*18)]', b.late ? 'border-hot' : 'border-card')}
-              />
-              <span className="whitespace-nowrap">
-                <b className="block max-w-[68px] truncate font-medium tab:max-w-none">{first(b.with.name)}</b>
-                <span className={b.late ? 'text-hot' : 'text-soft'}>{l.say}</span>
-              </span>
-            </Link>
-          )
-        })}
-        {!hung.length && (
-          <div className="title-2 grid w-full justify-items-center gap-1 pt-3 text-center">
-            <Scene name="first" className="h-[max(130px,calc(var(--t)*160))]" />
-            <p>No books yet</p>
-          </div>
-        )}
-      </div>}
+    )
+  const all = shelves(items)
+  return (
+    <>
+      {all.length > 2 && <Subjects all={all.map((s) => ({ genre: s.genre, n: s.books.length + (s.front ? 1 : 0) }))} total={items.length} to={(genre) => ({ genre, ...choice })} />}
+      <div className="flex flex-wrap gap-x-10 gap-y-9 pt-6 pb-10 [--t:1.3px] tab:[--t:clamp(1.3px,.19vh,1.65px)]">
+        {all.map((s) => (
+          /* another choice starts at the beginning of the shelf */
+          <Board key={`${Object.values(choice).join()} ${s.genre}`} {...s} choice={choice} today={lib.today} />
+        ))}
+      </div>
+    </>
+  )
+}
+
+/** The books that are out, the soonest back first. */
+export function Out({ items }: { items: Item[] }) {
+  const { lib } = useApp()
+  const out = items.filter((b) => b.loan).sort((a, b) => (a.loan!.due ?? lib.today - 1) - (b.loan!.due ?? lib.today - 1))
+  if (!out.length) return null
+  return (
+    <div className="no-bar -mx-4 flex gap-3 overflow-x-auto px-4 pt-1 pb-6">
+      {out.map((b) => {
+        const l = b.with && left(b.loan!.due!, lib.today)
+        const link = b.with ? ({ to: '/lent' } as const) : ({ to: '/books/$id', params: { id: String(b.id) } } as const)
+        return (
+          <Link key={b.id} {...link} className="raise flex flex-none items-center gap-3 rounded-[28px] py-2 pr-5 pl-2 text-[14px] leading-tight transition-transform duration-200 hover:-translate-y-0.5">
+            {b.with ? <Face name={b.with.name} color={b.with.c} className="size-10 text-[14px]" /> : <Cover look={b.look} className="ml-2 w-7" />}
+            <span className="max-w-[170px] min-w-0">
+              <b className="block truncate font-medium">{b.title}</b>
+              <span className={cx('block truncate', b.late ? 'text-hot' : 'text-soft')}>{b.with ? `${first(b.with.name)}, ${l!.say}` : `Back ${backOn(b.loan!, lib.today)}`}</span>
+            </span>
+          </Link>
+        )
+      })}
     </div>
   )
 }

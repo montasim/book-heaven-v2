@@ -38,7 +38,7 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
   const manual = !!edit || !start.title
   const [f, setF] = useState(() => ({
     author: '',
-    genre: 'Fiction' as Genre,
+    genre: 'Novels & Stories' as Genre,
     about: '',
     series: '',
     ...start,

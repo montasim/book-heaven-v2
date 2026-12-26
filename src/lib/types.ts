@@ -1,5 +1,13 @@
-export const GENRES = ['Fiction', 'Classics', 'Mind', 'History', 'Science', 'Work', 'Craft'] as const
+/** The subjects; each is a shelf. A book's row keeps the name, so a new name here needs a migration. */
+export const GENRES = [
+  'Novels & Stories', 'Thrillers', 'Classics',
+  'Quran & Prayer', 'Muslim Life', 'Faith & Doubt',
+  'Family', 'Self-Help', 'Career & Business', 'Money & Economy',
+  'History & Lives', 'Science', 'Programming', 'Arts & Hobbies',
+] as const
 export type Genre = (typeof GENRES)[number]
+/** What they were called before; a book keeps such a name until the migration has run. */
+export const OLD_GENRES: Record<string, Genre> = { Fiction: 'Novels & Stories', Mind: 'Self-Help', History: 'History & Lives', Work: 'Career & Business', Craft: 'Arts & Hobbies' }
 export const LANGS = ['English', 'বাংলা', 'Deutsch', 'Français', 'Español', 'العربية', 'Other'] as const
 export type FileKind = 'ebook' | 'audio'
 export type ShopKind = 'online' | 'page' | 'store'

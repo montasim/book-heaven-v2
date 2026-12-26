@@ -24,7 +24,7 @@ let dune: number
 let secret: number
 
 const addBook = async (title: string, more: Partial<typeof s.book.$inferInsert> = {}) =>
-  (await db.insert(s.book).values({ title, author: 'A. Writer', genre: 'Fiction', price: 1800, shop: 'Harbour Books', boughtOn: iso(now - 30), ...more }).returning())[0].id
+  (await db.insert(s.book).values({ title, author: 'A. Writer', genre: 'Novels & Stories', price: 1800, shop: 'Harbour Books', boughtOn: iso(now - 30), ...more }).returning())[0].id
 const addFile = async (bookId: number, more: Partial<typeof s.file.$inferInsert> = {}) =>
   (await db.insert(s.file).values({ bookId, kind: 'audio', key: `audio/k${bookId}.mp3`, name: 'k.mp3', mime: 'audio/mpeg', size: 3, rightsOk: true, ...more }).returning())[0].id
 const mails = () => db.select({ to: s.outbox.to, subject: s.outbox.subject }).from(s.outbox).orderBy(s.outbox.id)
@@ -171,7 +171,7 @@ test('a request taken back at once sends nothing', async () => {
 
 test('the paper copy of an ebook joins it instead of standing next to it', async () => {
   const id = await addBook('Walden', { paper: false, price: null, genre: 'Science', pages: 320 })
-  const r = await work.addBook('o', { title: 'walden', author: 'a. writer', genre: 'Fiction', pages: null, isbn: null, about: '', series: '', part: null, price: 700, kind: 'store', shop: '', date: iso(now) })
+  const r = await work.addBook('o', { title: 'walden', author: 'a. writer', genre: 'Novels & Stories', pages: null, isbn: null, about: '', series: '', part: null, price: 700, kind: 'store', shop: '', date: iso(now) })
   expect((await library(owner)).books.filter((b) => /walden/i.test(b.title))).toEqual([expect.objectContaining({ id, paper: true, genre: 'Science', pages: 320 })])
   await takeBack('o', r.undo!)
   expect((await library(owner)).books.find((b) => b.id === id)?.paper).toBe(false)
@@ -277,7 +277,7 @@ test('uploads: only the real thing, only once, and the size must fit', async () 
     const r = await local!.take(up.url.split('/').pop()!, new Request('http://x/', { method: 'PUT', body: bytes as BodyInit }))
     return { ...up, status: r.status }
   }
-  const save = (key: string) => work.saveFile('o', { kind: 'ebook', book: null, upload: { key, name: 'My Book.epub' }, seconds: null, chapters: [], title: 'My Book', author: '', genre: 'Fiction', pages: 10, skin: null, lang: 'English', narrator: '', about: '', series: '', part: null, open: false, who: [], rightsOk: false })
+  const save = (key: string) => work.saveFile('o', { kind: 'ebook', book: null, upload: { key, name: 'My Book.epub' }, seconds: null, chapters: [], title: 'My Book', author: '', genre: 'Novels & Stories', pages: 10, skin: null, lang: 'English', narrator: '', about: '', series: '', part: null, open: false, who: [], rightsOk: false })
   await expect(work.startUpload({ kind: 'ebook', name: 'x.exe', size: 1 })).rejects.toThrow('EPUB or PDF')
   expect((await put(new Uint8Array(50), 10)).status).toBe(400)
   expect((await local!.take('abc.def', new Request('http://x/', { method: 'PUT', body: 'x' }))).status).toBe(403)
@@ -297,7 +297,7 @@ test('uploads: only the real thing, only once, and the size must fit', async () 
 })
 
 test('a series and a part are kept, and a part needs a series', async () => {
-  const add = (more: object) => work.addBook('o', { title: 'Dune Messiah', author: 'A. Writer', genre: 'Fiction', pages: null, isbn: null, about: '', series: 'Dune', part: 2, price: null, kind: 'store', shop: '', date: iso(now), ...more })
+  const add = (more: object) => work.addBook('o', { title: 'Dune Messiah', author: 'A. Writer', genre: 'Novels & Stories', pages: null, isbn: null, about: '', series: 'Dune', part: 2, price: null, kind: 'store', shop: '', date: iso(now), ...more })
   await add({})
   const b = (await library(visitor)).books.find((x) => x.title === 'Dune Messiah')!
   expect(b).toMatchObject({ series: 'Dune', part: 2, copies: 1 })
@@ -315,7 +315,7 @@ test('a series and a part are kept, and a part needs a series', async () => {
 })
 
 test('authors: looked up once, the words of the owner win, and a hidden book gives nothing away', async () => {
-  await db.insert(s.book).values({ title: 'Secret', author: 'H. Idden', genre: 'Fiction', boughtOn: iso(now), hidden: true })
+  await db.insert(s.book).values({ title: 'Secret', author: 'H. Idden', genre: 'Novels & Stories', boughtOn: iso(now), hidden: true })
   const asked: string[] = []
   const ask = async (_: string, whos: { name: string }[]) => whos.map(({ name }) => (asked.push(name), { bio: `About ${name}`, source: 'https://x' }))
   await findBios(ask)

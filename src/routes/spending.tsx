@@ -194,8 +194,8 @@ function Pile({ sp, limit, money }: { sp: ReturnType<typeof spending<ReturnType<
                 params={{ id: String(b.id) }}
                 title={hint}
                 aria-label={hint}
-                className="flex items-center justify-between gap-3 overflow-hidden rounded-[5px] border-t-field bg-[var(--c)] bg-clip-padding px-4 text-sm font-medium transition-[translate] duration-200 hover:translate-x-2 focus-visible:z-1 dark:bg-[var(--cd)] dark:shadow-[inset_0_0_0_1px_#ffffff2e]"
-                style={{ '--c': b.look.c, '--cd': b.look.cDark, color: b.look.t, flex: `${b.own?.price ?? 0} 0 0px`, minHeight: `min(5px, ${60 / n}%)`, width: `${64 + ((look * 13) % 22)}%`, marginLeft: `${((look * 7) % 9) - 4}%`, borderTopWidth: n > 100 ? 0 : n > 40 ? 1 : 2 } as CSSProperties}
+                className="flex items-center justify-between gap-3 overflow-hidden rounded-[5px] border-t-field bg-[var(--c)] bg-clip-padding px-4 text-sm font-medium transition-[translate] duration-200 hover:translate-x-2 focus-visible:z-1 dark:shadow-[inset_0_0_0_1px_#ffffff2e]"
+                style={{ '--c': b.look.c, color: b.look.t, flex: `${b.own?.price ?? 0} 0 0px`, minHeight: `min(5px, ${60 / n}%)`, width: `${64 + ((look * 13) % 22)}%`, marginLeft: `${((look * 7) % 9) - 4}%`, borderTopWidth: n > 100 ? 0 : n > 40 ? 1 : 2 } as CSSProperties}
               >
                 {words && (
                   <>

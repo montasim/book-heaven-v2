@@ -23,9 +23,9 @@ const OnWall = memo(function OnWall({ b, parts, own, today }: { b: Item; parts?:
   /* one number for a book: small covers have no room for two */
   const said = done && KINDS.find((k) => progress(b, k) === done)
   const book = (
-    <Link to="/books/$id" params={{ id: String(b.id) }} aria-label={describe(b, today) + (done ? `, ${done}% done` : '')} className="relative self-start transition-transform duration-[250ms] [&_b]:line-clamp-3! [&_small]:block! ease-out hover:-translate-y-[7px]">
+    <Link to="/books/$id" params={{ id: String(b.id) }} aria-label={describe(b, today) + (done ? `, ${done}% done` : '')} data-book={b.id} className="relative self-start transition-transform duration-[250ms] [&_b]:line-clamp-3! [&_small]:block! ease-out hover:-translate-y-[7px]">
       <Cover
-        look={b.loan ? { ...b.look, c: 'var(--fill)', cDark: 'var(--fill)', t: 'var(--soft)', m: '', img: null } : b.look}
+        look={b.loan ? { ...b.look, c: 'var(--fill)', t: 'var(--soft)', m: '', img: null } : b.look}
         title={b.title}
         author={b.author}
         className={b.loan ? 'shadow-none! outline-[1.5px] -outline-offset-[1.5px] outline-dashed outline-edge after:hidden' : undefined}

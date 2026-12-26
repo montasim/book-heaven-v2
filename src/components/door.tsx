@@ -11,7 +11,7 @@ import { Cover, Page, Pill, PillLink, cx } from './ui.tsx'
 
 type Invitation = { first: string; email: string; due: number | null; book: Pick<Book, 'id' | 'title' | 'author' | 'genre' | 'pages' | 'skin' | 'cover'> | null }
 
-const FAN = ['Classics', 'Mind', 'Science', 'Work'] as const
+const FAN = ['Novels & Stories', 'Quran & Prayer', 'Self-Help', 'Career & Business'] as const
 const STACK = 'grid w-full gap-3 tab:max-w-[340px]'
 
 /** Waits for the sign-in system. Returns what went wrong in a few words, or '' when it worked. */

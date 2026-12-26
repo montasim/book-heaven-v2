@@ -21,7 +21,7 @@ export function Opening({ item, done }: { item: Item; done?: number }) {
       <div aria-hidden="true" className="aspect-2/3 w-[118px] [perspective:1100px] tab:w-[150px]">
         {/* open it needs the double room, so it moves over by half a book */}
         <div className="relative size-full animate-[aside_2.1s_ease-in-out_infinite_alternate] [transform-style:preserve-3d]" style={from}>
-          <span className="absolute inset-0 rounded-[3px_8px_8px_3px] bg-[var(--c)] dark:bg-[var(--cd)] shadow-[0_30px_40px_-18px_rgb(var(--sh)/calc(.5*var(--k)))]" style={{ '--c': item.look.c, '--cd': item.look.cDark } as React.CSSProperties} />
+          <span className="absolute inset-0 rounded-[3px_8px_8px_3px] bg-[var(--c)] shadow-[0_30px_40px_-18px_rgb(var(--sh)/calc(.5*var(--k)))]" style={{ '--c': item.look.c } as React.CSSProperties} />
           <Sheet className="inset-y-1 right-1.5 left-0" />
           {['animate-[leaf-3_2.1s_ease-in-out_infinite_alternate]', 'animate-[leaf-2_2.1s_ease-in-out_infinite_alternate]', 'animate-[leaf-1_2.1s_ease-in-out_infinite_alternate]'].map((turn) => (
             <Sheet key={turn} className={`inset-y-1 right-1.5 left-0 origin-left ${turn}`} style={from} />

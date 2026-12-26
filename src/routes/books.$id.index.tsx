@@ -3,6 +3,7 @@ import { type ReactNode, startTransition, useEffect, useOptimistic, useRef, useS
 import { LINK } from '#/components/about.tsx'
 import { useApp } from '#/components/app.tsx'
 import { One, useLeave } from '#/components/one.tsx'
+import { Strip } from '#/components/strip.tsx'
 import { Bead, Cover, Face, Page, Pill, PillLink, Seg, TALL, cx } from '#/components/ui.tsx'
 import { askFor, bookIsBack, cancelAsk, hideBook, markBook, removeBook, saveCover } from '#/lib/actions.ts'
 import { first } from '#/lib/art.ts'
@@ -129,23 +130,11 @@ function Parts({ b }: { b: Item }) {
   const { v } = useApp()
   const strip = useRef<HTMLDivElement>(null)
   const parts = sameSeries(v.items, b.series)
-  /** is there more to see on the left, on the right */
-  const [more, setMore] = useState([false, false])
-  const look = () => {
-    const s = strip.current!
-    /* a few pixels are only the space around the row */
-    setMore([s.scrollLeft > 8, s.scrollLeft < s.scrollWidth - s.clientWidth - 8])
-  }
-  const move = (to: number) => strip.current!.scrollBy({ left: to * strip.current!.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   /* this part in the middle, so the one before and the one after show */
   useLayoutEffect(() => {
     const s = strip.current
     const me = s?.querySelector<HTMLElement>('[aria-current]')
     if (s && me) s.scrollLeft = me.offsetLeft - (s.clientWidth - me.offsetWidth) / 2
-    if (!s) return
-    const watch = new ResizeObserver(look)
-    watch.observe(s)
-    return () => watch.disconnect()
   }, [])
   return (
     <div className="w-full border-t border-line pt-7">
@@ -164,8 +153,9 @@ function Parts({ b }: { b: Item }) {
         )}
       </div>
       {parts.length > 1 && (
-        <div className="relative mt-2.5">
-          <div ref={strip} onScroll={look} /* or the router puts the row back where it was for the part before */ data-scroll-restoration-id={`parts-${b.id}`} className="no-bar relative -mx-2 flex [mask-image:linear-gradient(90deg,transparent,#000_8px,#000_calc(100%-8px),transparent)] gap-3.5 overflow-x-auto px-2 pt-2 pb-3">
+        /* id: or the router puts the row back where it was for the part before */
+        <div className="mt-2.5">
+          <Strip of={strip} id={`parts-${b.id}`} labels={['Earlier parts', 'Later parts']} arrows="top-[35px] tab:top-[47px]" className="-mx-2 gap-3.5 px-2 pt-2 pb-3">
             {parts.map((p) => (
               <Link
                 key={p.id}
@@ -175,18 +165,14 @@ function Parts({ b }: { b: Item }) {
                 replace
                 aria-current={p.id === b.id ? 'page' : undefined}
                 aria-label={`${p.part == null ? '' : `Part ${p.part}, `}${p.title}`}
-                title={p.title}
+                data-book={p.id}
                 className={cx('w-[68px] flex-none text-center tab:w-[84px] text-sm tabular-nums', p.id === b.id ? 'font-medium text-acc' : 'text-soft')}
               >
                 <Cover look={p.look} className={cx('mb-1.5', p.id === b.id && 'outline-2 outline-offset-2 outline-acc')} />
                 {p.part}
               </Link>
             ))}
-          </div>
-          {(['Earlier parts', 'Later parts'] as const).map((label, i) => (
-            /* in the middle of the covers. The keyboard goes through the parts themselves */
-            <Pill key={label} icon="arrow" label={label} tabIndex={-1} onClick={() => move(i ? 1 : -1)} className={cx('absolute top-[35px] tab:top-[47px]', i ? '-right-2' : '-left-2 [&_svg]:rotate-180', !more[i] && 'invisible opacity-0')} />
-          ))}
+          </Strip>
         </div>
       )}
     </div>

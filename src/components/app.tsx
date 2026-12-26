@@ -9,6 +9,7 @@ import { InviteSheet } from './sheets/invite.tsx'
 import { LendSheet } from './sheets/lend.tsx'
 import { MoreSheet } from './sheets/more.tsx'
 import { ShareSheet } from './sheets/share.tsx'
+import { Tip } from './tip.tsx'
 import { cx } from './ui.tsx'
 
 export type SheetName =
@@ -124,6 +125,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx value={app}>
       {children}
+      <Tip byId={v.byId} today={lib.today} path={path} />
       {pulled && <Pulled {...pulled} onDone={() => setPulled(null)} />}
       {going && (
         <div role="status" className="fixed inset-x-0 top-0 z-50 h-[3px] animate-[arrive_.3s_.3s_backwards] overflow-hidden">

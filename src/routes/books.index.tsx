@@ -2,23 +2,25 @@ import { Link, createFileRoute, stripSearchParams, useNavigate } from '@tanstack
 import { memo } from 'react'
 import { z } from 'zod'
 import { useApp } from '#/components/app.tsx'
+import { Subjects } from '#/components/subjects.tsx'
 import { Wall } from '#/components/wall.tsx'
-import { Cover, Empty, Page, Pill, PillLink, Seg } from '#/components/ui.tsx'
+import { Cover, Empty, Page, Pill, PillLink, Seg, cx } from '#/components/ui.tsx'
 import { first } from '#/lib/art.ts'
 import { long } from '#/lib/dates.ts'
 import { cash } from '#/lib/money.ts'
 import { furthest } from '#/lib/progress.ts'
-import { find, month } from '#/lib/shelf.ts'
-import { FORMATS, FORMAT_ICON, FORMAT_WORD, type Item, MARK_WORD } from '#/lib/view.ts'
-import { bare } from '#/lib/scan.ts'
+import { SHOWS, chosen, find, month, shelves } from '#/lib/shelf.ts'
+import { FORMATS, FORMAT_WORD, type Item, MARK_WORD, formatsOf } from '#/lib/view.ts'
 import { allSeries } from '#/lib/series.ts'
 import { titled } from '#/lib/title.ts'
+import { GENRES } from '#/lib/types.ts'
 
 const defaults = { q: '', show: 'all', sort: 'new', view: 'covers' } as const
 /* ?q=1984 arrives as a number */
 const search = z.object({
   q: z.coerce.string<string>().default('').catch(''),
-  show: z.enum(['all', 'lent', 'unread', 'here']).default('all').catch('all'),
+  show: z.enum(SHOWS).default('all').catch('all'),
+  genre: z.enum(GENRES).optional().catch(undefined),
   kind: z.enum(FORMATS).optional().catch(undefined),
   series: z.union([z.string(), z.number().transform(String)]).optional().catch(undefined),
   sort: z.enum(['genre', 'author', 'new', 'price']).default('new').catch('new'),
@@ -38,58 +40,80 @@ function Screen() {
   const navigate = useNavigate()
   const set = (more: Partial<typeof at>) => void navigate({ to: '/books', search: { ...at, ...more }, replace: true })
 
-  const count = (show: 'lent' | 'unread') => find(v.items, { q: '', show, sort: 'new' }, v.own).length
-  const shows = v.own
-    ? [{ value: 'all', label: 'All' } as const, { value: 'lent', label: `Lent ${count('lent')}` } as const, { value: 'unread', label: `Unread ${count('unread')}` } as const]
-    : [{ value: 'all', label: `All ${v.items.length}` } as const, { value: 'here', label: `Here now ${v.here.length}` } as const]
-  /* an address made by the owner may ask for what guests do not have */
-  const show = v.own || at.show === 'here' ? at.show : 'all'
-  const sort = !v.own && at.sort === 'price' ? 'new' : at.sort
-  const series = allSeries(v.items)
-  const one = at.series ? series.find((s) => bare(s.name) === bare(at.series!)) : undefined
-  const books = find(v.items, { ...at, series: one?.name, show, sort }, v.own)
+  const genre = v.items.find((b) => b.genre === at.genre)?.genre
+  /* the money is not for visitors, and one subject cannot be sorted by subject */
+  const sort = (!v.own && at.sort === 'price') || (genre && at.sort === 'genre') ? 'new' : at.sort
+  const now = { q: at.q, sort, genre, ...chosen(v, at) }
+  const { show, kind, series } = now
+  const books = find(v.items, now, v.own)
+  /* every number is what you get when you press it: the search and the other choices count too */
+  const count = (more: Partial<typeof now>) => find(v.items, { ...now, ...more }, v.own).length
+  const formats = formatsOf(v.items)
+  const lent = v.here.length < v.paper.length
+  const ways = [
+    { value: 'all' as const, word: 'All', n: count({ show: v.own ? show : 'all', kind: undefined }) },
+    ...formats.map(({ k }) => ({ value: k, word: FORMAT_WORD[k], n: count({ show: v.own ? show : 'all', kind: k }) })),
+    /* the same as all paper books while none is lent */
+    ...(!v.own && (lent || show === 'here') ? [{ value: 'here' as const, word: 'To borrow', n: count({ show: 'here', kind: undefined }) }] : []),
+  ]
+  const every = allSeries(v.items)
+  /* in the order of the shelves; a series is only in one subject, so another subject lets it go */
+  const subjects = shelves(v.items).map((s) => ({ genre: s.genre, n: count({ genre: s.genre, series: undefined }) })).filter((s) => s.n || s.genre === genre)
+  const pick = (on: boolean) => cx('pick max-w-[min(260px,100%)]', on ? 'bg-tint font-medium text-acc' : 'bg-bar/50')
   const over = v.own && month(v.paper, lib.budget!, lib.today).over
 
   return (
     <Page warm={over || v.items.some((b) => b.late)}>
-      <h1 className="sr-only">Books</h1>
-      <div className="flex flex-wrap items-center gap-2.5 pt-[18px] pb-[22px] tab:pt-[26px] lap:gap-3 tab:pb-[30px]">
-        <Seg label="Show" value={show} options={shows} onPick={(show) => set({ show })} className="max-tab:w-full" item="max-tab:flex-1 max-tab:px-1.5" />
-        <Seg
-          label="Format"
-          value={at.kind ?? null}
-          options={FORMATS.map((k) => ({
-            value: k,
-            icon: FORMAT_ICON[k],
-            tip: k === 'paper' ? 'Paper books' : FORMAT_WORD[k],
-            label: (
-              <span>
-                <span className="max-desk:hidden">{FORMAT_WORD[k]} </span>
-                {v.items.filter((b) => b[k]).length}
-              </span>
-            ),
-          }))}
-          item="gap-2! max-tab:px-3! desk:px-3! [&_svg]:size-[19px] desk:[&_svg]:hidden"
-          onPick={(k) => set({ kind: at.kind === k ? undefined : k })}
-        />
-        {!v.own && v.here.length > 0 && <Pill icon="shuffle" label="Surprise me" onClick={(e) => openBook(v.here[Math.floor(Math.random() * v.here.length)], e.currentTarget)} />}
-        {series.length > 0 && (
-          <select aria-label="Series" value={one?.name ?? ''} onChange={(e) => set({ series: e.target.value || undefined })} className="pick max-w-[min(260px,100%)] bg-fill">
-            <option value="">Every series</option>
-            {series.map((s) => (
-              <option key={s.name} value={s.name}>
-                {s.name}, {s.n}
-              </option>
-            ))}
+      <h1 className="sr-only">{genre ?? 'Books'}</h1>
+      {(subjects.length > 1 || genre) && <Subjects all={subjects} now={genre ?? null} total={count({ genre: undefined, series: undefined })} to={(genre) => ({ ...at, genre, series: undefined })} />}
+      <div className="flex flex-wrap items-center gap-2.5 pt-3 pb-[22px] tab:pt-3.5 lap:gap-3 tab:pb-[30px]">
+        {(formats.length > 1 || ways.length > 2) && (
+          <Seg
+            label="Show"
+            value={show === 'here' ? show : (kind ?? 'all')}
+            options={ways.map(({ value, word, n }) => ({ value, label: <span>{word} <span className={cx('tabular-nums', ways.length > 4 && 'max-tab:hidden')}>{n}</span></span> }))}
+            onPick={(w) => set({ kind: w === 'all' || w === 'here' ? undefined : w, ...(!v.own && { show: w === 'here' ? w : 'all' }) })}
+            /* its edge must show, so it reads as one choice */
+            className="bg-bar/50! max-tab:w-full"
+            item="px-3! max-tab:flex-auto max-tab:px-1! max-tab:text-[13.5px] max-[345px]:text-[12.5px]!"
+          />
+        )}
+        {v.own && (
+          <select aria-label="Status" value={show} onChange={(e) => set({ show: e.target.value as typeof show })} className={pick(show !== 'all')}>
+            <option value="all">Any status</option>
+            <option value="lent">Lent, {count({ show: 'lent' })}</option>
+            <option value="unread">Unread, {count({ show: 'unread' })}</option>
+          </select>
+        )}
+        {every.length > 0 && (
+          <select aria-label="Series" value={series ?? ''} onChange={(e) => set({ series: e.target.value || undefined })} className={pick(!!series)}>
+            <option value="">All series</option>
+            {every.map((s) => {
+              const n = count({ series: s.name })
+              return (
+                (n > 0 || s.name === series) && (
+                  <option key={s.name} value={s.name}>
+                    {s.name}, {n}
+                  </option>
+                )
+              )
+            })}
           </select>
         )}
         {/* a series is always in the order of its parts */}
-        {!one && <select aria-label="Order" value={sort} onChange={(e) => set({ sort: e.target.value as typeof sort })} className="pick bg-fill">
-          <option value="genre">By subject</option>
-          <option value="author">By author</option>
-          <option value="new">Newest first</option>
-          {v.own && <option value="price">Highest price</option>}
-        </select>}
+        {!series && (
+          <select aria-label="Sort" value={sort} onChange={(e) => set({ sort: e.target.value as typeof sort })} className={pick(false)}>
+            <option value="new">Sort: newest</option>
+            {!genre && <option value="genre">Sort: subject</option>}
+            <option value="author">Sort: author</option>
+            {v.own && <option value="price">Sort: price</option>}
+          </select>
+        )}
+        {!v.own && v.here.length > 0 && (
+          <Pill icon="shuffle" aria-label="Surprise me" title="Opens any book" aria-description="Opens any book" className="ml-auto max-tab:w-12 max-tab:px-0!" onClick={(e) => openBook(v.here[Math.floor(Math.random() * v.here.length)], e.currentTarget)}>
+            <span className="max-tab:hidden">Surprise me</span>
+          </Pill>
+        )}
         {v.own && (
           <Seg
             label="View"
@@ -110,7 +134,7 @@ function Screen() {
               {v.items.length ? 'Add it' : 'Add a book'}
             </PillLink>
           )}
-          {v.items.length > 0 && <Pill onClick={() => set({ q: '', show: 'all', kind: undefined, series: undefined })}>Show all</Pill>}
+          {v.items.length > 0 && <Pill onClick={() => set({ q: '', show: 'all', genre: undefined, kind: undefined, series: undefined })}>Show all</Pill>}
         </Empty>
       ) : v.own && at.view === 'list' ? (
         <div className="raise mb-10 overflow-x-auto rounded-3xl px-4 py-1 max-[345px]:px-2 max-[345px]:[&_td]:pr-1.5! max-[345px]:[&_th]:pr-1.5! tab:rounded-[28px] tab:px-[26px] tab:py-1.5">

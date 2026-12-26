@@ -18,5 +18,5 @@ test('ISBN numbers', () => {
 })
 
 test('subjects from other libraries', () => {
-  expect(['Science fiction', 'Nonfiction / History', 'Self-help', 'Cooking', 'Business & Economics', ''].map(genreOf)).toEqual(['Fiction', 'History', 'Mind', 'Craft', 'Work', 'Fiction'])
+  expect(['Science fiction', 'Nonfiction / History', 'Self-help', 'Cooking', 'Business & Economics', 'Religion / Islam / Koran & Sacred Writings', 'Computers', ''].map(genreOf)).toEqual(['Novels & Stories', 'History & Lives', 'Self-Help', 'Arts & Hobbies', 'Career & Business', 'Quran & Prayer', 'Programming', 'Novels & Stories'])
 })

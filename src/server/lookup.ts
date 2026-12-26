@@ -8,17 +8,25 @@ export type Found = { title: string; author: string; genre: Genre; pages: number
 /* first match wins, so the narrow subjects come first */
 const SUBJECTS: [RegExp, Genre][] = [
   [/classic/i, 'Classics'],
-  [/fiction|novel|fantasy|thriller|stories|poetry|drama/i, 'Fiction'],
-  [/psycholog|self-help|philosoph|mind|happiness|habit|religion|spiritual/i, 'Mind'],
-  [/histor|biograph|memoir|politic|war\b/i, 'History'],
-  [/design|art\b|craft|cook|photograph|music|architect|writing|drawing|garden/i, 'Craft'],
-  [/business|econom|manage|money|finance|computer|programming|software|career|leader/i, 'Work'],
+  [/thriller|suspense|mystery|detective|espionage|horror/i, 'Thrillers'],
+  [/fiction|novel|fantasy|stories|poetry|drama/i, 'Novels & Stories'],
+  [/qur.?an|koran|prayer|hadith|ramadan/i, 'Quran & Prayer'],
+  [/islam|muslim/i, 'Muslim Life'],
+  [/religio|spiritual|theolog|atheis/i, 'Faith & Doubt'],
+  [/family|marriage|parent/i, 'Family'],
+  [/psycholog|self-help|philosoph|mind|happiness|habit/i, 'Self-Help'],
+  [/histor|biograph|memoir|politic|war\b/i, 'History & Lives'],
+  [/computer|programming|software/i, 'Programming'],
+  [/design|art\b|craft|cook|photograph|music|architect|writing|drawing|garden/i, 'Arts & Hobbies'],
+  [/money|finance|bank/i, 'Money & Economy'],
+  [/business|manage|career|leader/i, 'Career & Business'],
+  [/econom/i, 'Money & Economy'],
   [/scien|physic|biolog|math|nature|medic|astronom|technolog/i, 'Science'],
 ]
 export const genreOf = (words: string): Genre => {
   /* "nonfiction" is not fiction */
   const w = words.replace(/non-?\s?fiction/gi, '')
-  return SUBJECTS.find(([re]) => re.test(w))?.[1] ?? 'Fiction'
+  return SUBJECTS.find(([re]) => re.test(w))?.[1] ?? 'Novels & Stories'
 }
 
 const get = async (url: string) => {

@@ -23,6 +23,9 @@ export const MARK_WORD = { unread: 'Unread', reading: 'Reading', read: 'Read' } 
 export const KINDS = ['ebook', 'audio'] as const
 /** Every way to have a book, as the filters name them. */
 export const FORMATS = ['paper', ...KINDS] as const
+export type Format = (typeof FORMATS)[number]
+/** The formats these books have, and how many of each. */
+export const formatsOf = (items: Item[]) => FORMATS.map((k) => ({ k, n: items.filter((b) => b[k]).length })).filter((f) => f.n)
 export const FORMAT_WORD = { paper: 'Paper', ebook: 'Ebooks', audio: 'Audiobooks' } as const
 export const FORMAT_ICON = { paper: 'open', ...KIND_ICON } as const
 

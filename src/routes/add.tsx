@@ -235,7 +235,7 @@ const BackOfBook = () => (
 )
 const FrontOfBook = ({ b }: { b?: Item }) => (
   <div className="relative w-[52%] -rotate-4 shadow-[0_26px_50px_rgb(10_14_30/.5)]">
-    <Cover look={b?.look ?? dress({ id: 0, genre: 'Fiction', pages: null })} title={b?.title} author={b?.author} />
+    <Cover look={b?.look ?? dress({ id: 0, genre: 'Novels & Stories', pages: null })} title={b?.title} author={b?.author} />
     <div className="beam absolute -inset-[4%]" />
   </div>
 )

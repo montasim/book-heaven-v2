@@ -65,7 +65,7 @@ function Upload() {
   const form: Form = {
     title: book?.title ?? info?.title ?? '',
     author: book?.author ?? info?.author ?? '',
-    genre: book?.genre ?? 'Fiction',
+    genre: book?.genre ?? 'Novels & Stories',
     about: book?.about ?? '',
     series: named.series,
     part: named.part == null ? '' : String(named.part),
