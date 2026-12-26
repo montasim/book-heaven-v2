@@ -8,7 +8,7 @@ import { first } from '#/lib/art.ts'
 import { cash } from '#/lib/money.ts'
 import { needsOwner } from '#/lib/spending.ts'
 import type { FileKind, Person } from '#/lib/types.ts'
-import { FORMATS, FORMAT_ICON, FORMAT_WORD, type Item, KIND_WORD, hours, left, megabytes, whoCan, whoSees } from '#/lib/view.ts'
+import { FORMATS, FORMAT_ICON, FORMAT_WORD, type Item, KIND_WORD, hours, left, megabytes, openTo, whoCan, whoSees } from '#/lib/view.ts'
 import { titled } from '#/lib/title.ts'
 
 export const Route = createFileRoute('/files')({
@@ -35,6 +35,8 @@ function Files() {
   const all = v.items.flatMap((b) => FORMATS.filter((k) => b[k]).map((k): Copy => ({ b, k }))).sort((x, y) => waits(y) - waits(x) || added(y) - added(x))
   const rows = all.filter((x) => !show || x.k === show)
   const sees = whoSees(lib)
+  const kind = show === 'audio' ? 'audio' : 'ebook'
+  const to = openTo(v.items, kind)
   return (
     <Page warm={needsOwner(lib, v)}>
       <Bar
@@ -81,6 +83,11 @@ function Files() {
           <Pill aria-label={`Who can see my paper books: ${sees.word}`} onClick={() => open({ name: 'readers' })}>
             {sees.faces.length ? <Faces of={sees.faces} /> : <Icon name={sees.icon} />}
             {sees.word === 'Only you' ? 'Only you see these' : `Seen by ${sees.word === 'Everyone' ? 'everyone' : sees.word}`}
+          </Pill>
+        )}
+        {show !== 'paper' && to.all > 0 && (
+          <Pill icon={to.open ? 'online' : 'lock'} onClick={() => open({ name: 'all', kind })}>
+            {to.open === to.all ? `All ${MANY[kind]} are public` : to.open ? `${to.open} of ${to.all} ${MANY[kind]} are public` : `All ${MANY[kind]} are private`}
           </Pill>
         )}
       </div>

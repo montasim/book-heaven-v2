@@ -184,6 +184,28 @@ test('a private file opens only for the people on its list, and a hidden book fo
   expect(await work.fileForViewer(owner, id)).not.toBeNull()
 })
 
+test('every ebook opens or closes at once, and undo brings each one back as it was', async () => {
+  const a = await addFile(dune, { kind: 'ebook' })
+  const b = await addFile(secret, { kind: 'ebook', rightsOk: false })
+  const c = await addFile(await addBook('Emma'), { kind: 'ebook', open: true })
+  const audio = await addFile(dune)
+  await work.setAccess('o', { id: a, open: false, who: [maya.id], rightsOk: true })
+  await work.ask('t', tariq, dune, 'ebook')
+  await db.delete(s.outbox)
+  await expect(work.setAllAccess('o', { kind: 'ebook', open: true, rightsOk: false })).rejects.toThrow('may share')
+  const before = await library(owner)
+  const r = await work.setAllAccess('o', { kind: 'ebook', open: true, rightsOk: true })
+  for (const id of [a, b, c]) expect(await work.fileForViewer(visitor, id)).not.toBeNull()
+  expect(await work.fileForViewer(visitor, audio)).toBeNull()
+  expect((await mails()).map((m) => m.to)).toEqual(['tariq@example.com'])
+  await takeBack('o', r.undo!)
+  expect(await library(owner)).toEqual(before)
+  await work.setAllAccess('o', { kind: 'ebook', open: false, rightsOk: false })
+  for (const id of [a, b, c]) expect(await work.fileForViewer(visitor, id)).toBeNull()
+  expect(await work.fileForViewer(as(maya), a)).not.toBeNull()
+  expect(await work.fileForViewer(as(maya), c)).toBeNull()
+})
+
 test('sharing needs the owner to say they may', async () => {
   const id = await addFile(dune, { rightsOk: false })
   await expect(work.setAccess('o', { id, open: true, who: [], rightsOk: false })).rejects.toThrow('may share')

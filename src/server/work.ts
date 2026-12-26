@@ -329,12 +329,15 @@ async function permit(c: Change, b: typeof s.book.$inferSelect, f: typeof s.file
   await c.set('file', f.id, { open: a.open, rightsOk: a.rightsOk })
   await setWho(c, f.id, a.who)
   if (b.hidden && (a.open || a.who.length)) await c.set('book', b.id, { hidden: false })
-  /* people who can open it now are no longer waiting; tell them */
-  const waiting = await c.tx.select({ r: s.request, p: s.person }).from(s.request).innerJoin(s.person, eq(s.person.id, s.request.personId)).where(and(eq(s.request.bookId, b.id), eq(s.request.kind, f.kind)))
+  await tellWaiting(c, b, f.kind, (id) => a.open || a.who.includes(id))
+}
+/** People who can open it now are no longer waiting; tells them. */
+async function tellWaiting(c: Change, b: typeof s.book.$inferSelect, kind: FileKind, can: (person: number) => boolean) {
+  const waiting = await c.tx.select({ r: s.request, p: s.person }).from(s.request).innerJoin(s.person, eq(s.person.id, s.request.personId)).where(and(eq(s.request.bookId, b.id), eq(s.request.kind, kind)))
   for (const { r, p } of waiting) {
-    if (!a.open && !a.who.includes(p.id)) continue
+    if (!can(p.id)) continue
     await c.drop('request', r.id)
-    await write(c, p.email, mails.readyMail(p, b, f.kind))
+    await write(c, p.email, mails.readyMail(p, b, kind))
   }
 }
 const saidWho = (a: { open: boolean; who: number[] }) => (a.open ? 'Everyone can open it' : a.who.length ? `${a.who.length} ${a.who.length === 1 ? 'person' : 'people'} can open it` : 'Only you can open it')
@@ -419,6 +422,20 @@ export const setAccess = (userId: string, a: In<typeof I.accessIn>) => change(us
   await permit(c, await bookBy(c, f.bookId), f, a)
   const word = f.kind === 'ebook' ? 'Ebook' : 'Audiobook'
   return a.open ? `${word} is open to everyone` : a.who.length ? `${word} shared with ${a.who.length} ${a.who.length === 1 ? 'person' : 'people'}` : 'Only you can open it'
+})
+
+/** Opens every ebook or audiobook to everyone, or closes them all. The people chosen for a file keep it either way. */
+export const setAllAccess = (userId: string, { kind, open, rightsOk }: In<typeof I.allAccessIn>) => change(userId, async (c) => {
+  if (open && !rightsOk) throw new Oops('Say first that you may share them')
+  const all = await c.tx.select({ f: s.file, b: s.book }).from(s.file).innerJoin(s.book, eq(s.book.id, s.file.bookId)).where(eq(s.file.kind, kind))
+  const turn = all.filter(({ f, b }) => f.open !== open || (open && b.hidden))
+  await c.setAll('file', turn.map(({ f }) => f.id), open ? { open, rightsOk } : { open })
+  if (open) {
+    await c.setAll('book', turn.filter(({ b }) => b.hidden).map(({ b }) => b.id), { hidden: false })
+    const asked = new Set((await c.tx.select({ id: s.request.bookId }).from(s.request).where(eq(s.request.kind, kind))).map((r) => r.id))
+    for (const { b } of turn) if (asked.has(b.id)) await tellWaiting(c, b, kind, () => true)
+  }
+  return `All ${WORD[kind]}s are ${open ? 'public' : 'private'} now`
 })
 
 export const removeFile = (userId: string, id: number) => change(userId, async (c) => {

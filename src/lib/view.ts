@@ -77,6 +77,12 @@ export function whoCan(b: Item, kind: FileKind, people: Map<number, Person>) {
   return { word: !faces.length ? 'Only you' : faces.length === 1 ? first(faces[0].name) : `${faces.length} people`, icon: 'lock' as const, faces }
 }
 
+/** How many ebooks or audiobooks there are, and how many everyone can open. For the owner. */
+export function openTo(items: Item[], kind: FileKind) {
+  const all = items.filter((b) => b[kind])
+  return { all: all.length, open: all.filter((b) => b[kind]!.open && !b.own?.hidden).length, hidden: all.filter((b) => b.own?.hidden).length }
+}
+
 /** Who sees the paper books, in one or two words. For the owner. */
 export function whoSees(lib: Library) {
   const faces = lib.paperOn ? [] : lib.people.filter((p) => p.paper)

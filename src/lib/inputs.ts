@@ -59,6 +59,7 @@ export const placeIn = z.object({ file: id, at: z.number().min(0).max(1_000_000)
 export const uploadIn = z.object({ kind, name: line(300).min(1), size: z.number().int().positive() })
 const rules = { open: z.boolean(), who: z.array(id).max(500), rightsOk: z.boolean() }
 export const accessIn = z.object({ id, ...rules })
+export const allAccessIn = z.object({ kind, open: z.boolean(), rightsOk: z.boolean() })
 export const fileIn = z.object({
   kind,
   /** the book it belongs to; null makes a new title that exists only as a file */

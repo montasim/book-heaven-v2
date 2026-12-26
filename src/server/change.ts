@@ -1,4 +1,4 @@
-import { and, eq, gt, lt, sql } from 'drizzle-orm'
+import { and, eq, gt, inArray, lt, sql } from 'drizzle-orm'
 import type { PgTable } from 'drizzle-orm/pg-core'
 import { db, type Tx } from '#/db/index.ts'
 import * as s from '#/db/schema.ts'
@@ -46,6 +46,14 @@ export class Change {
     return after as unknown as Row<N>
   }
 
+  /** The same change to many rows, in two questions however many there are. */
+  async setAll<N extends Name>(t: N, ids: number[], patch: Partial<New<N>>) {
+    if (!ids.length) return
+    const table = tables[t] as typeof s.person
+    const before = new Map((await this.tx.select().from(table).where(inArray(table.id, ids)).orderBy(table.id).for('update')).map((x) => [x.id, x]))
+    for (const after of await this.tx.update(table).set(patch as never).where(inArray(table.id, ids)).returning()) this.steps.push({ t, id: after.id, before: before.get(after.id), after })
+  }
+
   /** Rows that hang on this one must be dropped first, or Undo cannot bring them back. */
   async drop(t: Name, id: number) {
     const before = await this.#one(t, id)
@@ -72,7 +80,7 @@ export async function takeBack(userId: string, id: string) {
   await db.transaction(async (tx) => {
     const [row] = await tx.delete(s.undo).where(and(eq(s.undo.id, id), eq(s.undo.userId, userId), gt(s.undo.expiresAt, sql`now()`))).returning()
     if (!row) throw new Oops('Too late to undo')
-    for (const step of (row.steps as Step[]).reverse()) {
+    const back = async (step: Step) => {
       const table = tables[step.t] as typeof s.person
       const [now] = await tx.select().from(table).where(eq(table.id, step.id)).for('update')
       /* JSON on both sides, with sorted keys: jsonb keeps its own key order */
@@ -81,6 +89,20 @@ export async function takeBack(userId: string, id: string) {
       else if (!step.after) await tx.insert(table).values(step.before as never)
       else await tx.update(table).set(step.before as never).where(eq(table.id, step.id))
     }
+    /* changes to different rows go back together: one by one, a whole library would take too long */
+    let group = new Map<string, Step>()
+    const flush = async () => {
+      await Promise.all([...group.values()].map(back))
+      group = new Map()
+    }
+    for (const step of (row.steps as Step[]).reverse()) {
+      const key = `${step.t}-${step.id}`
+      const edit = step.before && step.after
+      if (!edit || group.has(key)) await flush()
+      if (edit) group.set(key, step)
+      else await back(step)
+    }
+    await flush()
   })
 }
 

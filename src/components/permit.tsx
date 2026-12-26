@@ -10,9 +10,9 @@ export type Access = { open: boolean; who: number[]; rightsOk: boolean; /** a na
 export const unsaid = (a: Access) => (!a.open && !!a.draft) || ((a.open || a.who.length > 0) && !a.rightsOk)
 
 /** Everyone, or only some people. */
-export const Everyone = ({ label, on, onPick }: { label: string; on: boolean; onPick: (on: boolean) => void }) => (
+export const Everyone = ({ label, on, not = 'People I choose', onPick }: { label: string; /** null: some are, some are not */ on: boolean | null; /** the other choice */ not?: string; onPick: (on: boolean) => void }) => (
   <div role="group" aria-label={label} className="grid grid-cols-2 gap-3">
-    {([[true, 'Everyone', 'online'], [false, 'People I choose', 'lock']] as const).map(([open, word, icon]) => (
+    {([[true, 'Everyone', 'online'], [false, not, 'lock']] as const).map(([open, word, icon]) => (
       <button
         key={word}
         type="button"

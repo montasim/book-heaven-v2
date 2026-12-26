@@ -8,6 +8,7 @@ import { AccountSheet } from './sheets/account.tsx'
 import { InviteSheet } from './sheets/invite.tsx'
 import { LendSheet } from './sheets/lend.tsx'
 import { MoreSheet } from './sheets/more.tsx'
+import { AllSheet } from './sheets/all.tsx'
 import { ReadersSheet } from './sheets/readers.tsx'
 import { ShareSheet } from './sheets/share.tsx'
 import { Tip } from './tip.tsx'
@@ -22,6 +23,8 @@ export type SheetName =
   | { name: 'invite'; paper?: boolean }
   /** who sees the paper books */
   | { name: 'readers' }
+  /** who can open every ebook, or every audiobook */
+  | { name: 'all'; kind: FileKind }
   | { name: 'account' }
   /** who can open a file; `who` is added to the people chosen */
   | { name: 'share'; book: number; kind: FileKind; who?: number }
@@ -141,6 +144,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       {v.own && sheet?.name === 'lend' && <LendSheet book={sheet.book} who={sheet.who} />}
       {v.own && sheet?.name === 'invite' && <InviteSheet paper={sheet.paper} />}
       {v.own && sheet?.name === 'readers' && <ReadersSheet />}
+      {v.own && sheet?.name === 'all' && <AllSheet kind={sheet.kind} />}
       {v.own && sheet?.name === 'share' && <ShareSheet book={sheet.book} kind={sheet.kind} who={sheet.who} />}
       {v.member && sheet?.name === 'more' && <MoreSheet loan={sheet.loan} />}
       <div ref={bar} popover="manual" role="status" className="pointer-events-none fixed inset-x-3 top-auto bottom-[26px] z-50 m-0 flex w-auto justify-center overflow-visible border-0 bg-transparent p-0">
