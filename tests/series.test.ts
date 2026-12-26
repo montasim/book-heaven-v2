@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { allSeries, byAuthor, sameSeries, seriesOf, nextPart } from '#/lib/series.ts'
+import { allAuthors, allSeries, byAuthor, sameSeries, seriesOf, nextPart } from '#/lib/series.ts'
 import { askable, brief, read } from '#/server/bio.ts'
 
 test.each([
@@ -62,4 +62,9 @@ test('the next part', () => {
   expect(after(1)).toBeUndefined()
   expect(after(4)).toBeUndefined()
   expect(after(5)).toBeUndefined()
+})
+
+test('everyone who wrote a book, the one with the most books first', () => {
+  const all = allAuthors([{ author: 'Ann Lee' }, { author: 'Bo Ray and ann lee' }, { author: 'Unknown author' }, { author: 'Al Fox' }])
+  expect(all.map((a) => [a.name, a.n])).toEqual([['Ann Lee', 2], ['Al Fox', 1], ['Bo Ray', 1]])
 })

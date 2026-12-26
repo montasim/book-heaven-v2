@@ -41,5 +41,18 @@ export function allSeries(items: InSeries[]) {
   return [...by.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
+/** Everyone who wrote a book here, the one with the most books first. */
+export function allAuthors(items: { author: string }[]) {
+  const by = new Map<string, { key: string; name: string; n: number }>()
+  for (const { author } of items)
+    for (const name of writers(author)) {
+      const key = bare(name)
+      const a = by.get(key)
+      if (a) a.n++
+      else by.set(key, { key, name, n: 1 })
+    }
+  return [...by.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+}
+
 /** The books of a writer, also those written with others. */
 export const byAuthor = <T extends { author: string }>(items: T[], name: string) => (writers(name).length ? items.filter((b) => sameHand(b.author, name)) : [])

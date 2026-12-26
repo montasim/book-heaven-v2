@@ -13,7 +13,7 @@ const loan = (id: number, due: number | null): Loan => ({ id, book: id, due, who
 const items = (books: Book[], loans: Loan[] = [], role: Library['role'] = 'owner') =>
   view({
     role, peek: false, stranger: null, closed: false, today: TODAY, site: { owner: '', currency: '$', contact: '', country: '', hosting: '', google: false },
-    me: null, publicOn: true, paperOn: false, budget: 100, books, loans, people: [{ id: 1, name: 'Maya Reader', email: '', c: '#fff', joined: true, quiet: false, paper: false, gone: false }], asks: [],
+    me: null, publicOn: true, paperOn: false, budget: 100, books, photos: {}, loans, people: [{ id: 1, name: 'Maya Reader', email: '', c: '#fff', joined: true, quiet: false, paper: false, gone: false }], asks: [],
   }).items
 const ids = (list: { id: number }[]) => list.map((b) => b.id)
 const all = { q: '', show: 'all', sort: 'new' } as const
@@ -106,4 +106,15 @@ test('a month without spending gives way to the year, then to all of it', () => 
   /* with a limit it stays the month, and nothing ever spent does too */
   expect(lately(on(TODAY - 60), 2, TODAY).by).toBe('month')
   expect(lately([], 0, TODAY)).toMatchObject({ by: 'month', spent: 0 })
+})
+
+test('English letters find a Bangla name, but only when nothing is written that way', () => {
+  const list = items([book(1, { title: 'হিমু', author: 'হুমায়ূন আহমেদ' }), book(2, { title: 'রাত' }), book(3, { title: 'The Art of War' })])
+  expect(ids(find(list, { ...all, q: 'himu' }, true))).toEqual([1])
+  expect(ids(find(list, { ...all, q: 'art' }, true))).toEqual([3])
+  expect(ids(find(list, { ...all, q: 'rat' }, true))).toEqual([2])
+  /* one written that way does not hide the others, nor does the name of a subject */
+  const mixed = items([book(4, { title: 'আমি', author: 'হুমায়ূন আহমেদ', genre: 'Science' }), book(5, { author: 'Humayun Ahmed', genre: 'Science' }), book(6, { genre: 'Family' })])
+  expect(ids(find(mixed, { ...all, q: 'humayun' }, true))).toEqual([4, 5])
+  expect(ids(find(mixed, { ...all, q: 'ami' }, true))).toEqual([4, 6])
 })

@@ -1,6 +1,7 @@
 import { monthStart, parts, ymd } from './dates.ts'
 import { type Day, type FileKind, GENRES, type Genre } from './types.ts'
 import { bare, writers } from './scan.ts'
+import { soundsIn, soundsLike } from './sound.ts'
 import { allSeries, inOrder, sameSeries } from './series.ts'
 import { type Format, type Item, type View, formatsOf } from './view.ts'
 
@@ -66,7 +67,11 @@ export function chosen(v: Pick<View, 'items' | 'own' | 'borrows'>, at: { show?: 
 /** The books to show; `items` come newest first. */
 export function find(items: Item[], { q, show, genre, kind, series, sort }: { q: string; show: Show; genre?: Genre; kind?: FileKind | 'paper'; series?: string; sort: Sort }, own: boolean) {
   const text = q.trim().toLowerCase()
-  const hits = items.filter((b) => passes[show](b) && (!genre || b.genre === genre) && (!kind || b[kind]) && (!series || bare(b.series) === bare(series)) && `${b.title} ${b.series} ${b.author} ${b.genre} ${b.with?.name ?? ''}`.toLowerCase().includes(text))
+  const said = (b: Item) => `${b.title} ${b.series} ${b.author}`
+  const written = (b: Item) => `${said(b)} ${b.genre} ${b.with?.name ?? ''}`.toLowerCase().includes(text)
+  /* a short word goes by its sound only when no book is written that way: "art" must not bring রাত */
+  const bySound = !!text && (soundsIn(text).join('').length > 2 || !items.some((b) => said(b).toLowerCase().includes(text)))
+  const hits = items.filter((b) => passes[show](b) && (!genre || b.genre === genre) && (!kind || b[kind]) && (!series || bare(b.series) === bare(series)) && (written(b) || (bySound && soundsLike(said(b), text))))
   /* the parts of one series read from the first to the last */
   if (series) return hits.sort(inOrder)
   if (sort !== 'new') hits.sort(order[sort])

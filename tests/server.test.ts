@@ -374,6 +374,8 @@ test('photo of an author: kept apart from the text, swapped with undo, and hidde
   await db.update(s.book).set({ hidden: true }).where(eq(s.book.author, 'A. Writer'))
   await save(two)
   expect(await face()).toBeUndefined()
+  expect((await library(visitor)).photos).toEqual({})
+  expect((await library(owner)).photos).toEqual({ [bare('A. Writer')]: `/api/covers/${two.slice(6)}` })
   /* someone nobody has written about yet */
   await db.delete(s.author)
   await save(await put([0xff, 0xd8, 0xff, 3]), '')

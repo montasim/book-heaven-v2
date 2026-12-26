@@ -54,6 +54,7 @@ export function Foot() {
             {!lib.closed && (
               <Part name="Books">
                 <Link to="/books">All books</Link>
+                <Link to="/authors">Authors</Link>
                 {formats.length > 1 && formats.map(({ k }) => (
                   <Link key={k} to="/books" search={{ kind: k }}>
                     {FORMAT_WORD[k]}

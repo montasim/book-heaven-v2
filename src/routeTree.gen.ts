@@ -21,6 +21,7 @@ import { Route as SpendingRouteImport } from './routes/spending'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as UploadRouteImport } from './routes/upload'
 import { Route as ApiJobsRouteImport } from './routes/api/jobs'
+import { Route as AuthorsIndexRouteImport } from './routes/authors.index'
 import { Route as AuthorsNameRouteImport } from './routes/authors.$name'
 import { Route as BooksIndexRouteImport } from './routes/books.index'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
@@ -93,6 +94,11 @@ const UploadRoute = UploadRouteImport.update({
 const ApiJobsRoute = ApiJobsRouteImport.update({
   id: '/api/jobs',
   path: '/api/jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthorsIndexRoute = AuthorsIndexRouteImport.update({
+  id: '/authors/',
+  path: '/authors/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthorsNameRoute = AuthorsNameRouteImport.update({
@@ -178,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/quiet/$token': typeof QuietTokenRoute
   '/series/$name': typeof SeriesNameRoute
+  '/authors/': typeof AuthorsIndexRoute
   '/books/': typeof BooksIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/covers/$name': typeof ApiCoversNameRoute
@@ -205,6 +212,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/quiet/$token': typeof QuietTokenRoute
   '/series/$name': typeof SeriesNameRoute
+  '/authors': typeof AuthorsIndexRoute
   '/books': typeof BooksIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/covers/$name': typeof ApiCoversNameRoute
@@ -233,6 +241,7 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/quiet/$token': typeof QuietTokenRoute
   '/series/$name': typeof SeriesNameRoute
+  '/authors/': typeof AuthorsIndexRoute
   '/books/': typeof BooksIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/covers/$name': typeof ApiCoversNameRoute
@@ -262,6 +271,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/quiet/$token'
     | '/series/$name'
+    | '/authors/'
     | '/books/'
     | '/api/auth/$'
     | '/api/covers/$name'
@@ -289,6 +299,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/quiet/$token'
     | '/series/$name'
+    | '/authors'
     | '/books'
     | '/api/auth/$'
     | '/api/covers/$name'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/quiet/$token'
     | '/series/$name'
+    | '/authors/'
     | '/books/'
     | '/api/auth/$'
     | '/api/covers/$name'
@@ -344,6 +356,7 @@ export interface RootRouteChildren {
   InviteTokenRoute: typeof InviteTokenRoute
   QuietTokenRoute: typeof QuietTokenRoute
   SeriesNameRoute: typeof SeriesNameRoute
+  AuthorsIndexRoute: typeof AuthorsIndexRoute
   BooksIndexRoute: typeof BooksIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCoversNameRoute: typeof ApiCoversNameRoute
@@ -439,6 +452,13 @@ declare module '@tanstack/react-router' {
       path: '/api/jobs'
       fullPath: '/api/jobs'
       preLoaderRoute: typeof ApiJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/authors/': {
+      id: '/authors/'
+      path: '/authors'
+      fullPath: '/authors/'
+      preLoaderRoute: typeof AuthorsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/authors/$name': {
@@ -552,6 +572,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteTokenRoute: InviteTokenRoute,
   QuietTokenRoute: QuietTokenRoute,
   SeriesNameRoute: SeriesNameRoute,
+  AuthorsIndexRoute: AuthorsIndexRoute,
   BooksIndexRoute: BooksIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCoversNameRoute: ApiCoversNameRoute,

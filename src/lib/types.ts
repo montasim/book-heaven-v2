@@ -111,6 +111,8 @@ export type Library = {
   budget: number | null
   /** newest first */
   books: Book[]
+  /** photos of their authors, by the bare name */
+  photos: Record<string, string>
   /** owner: all, also past ones. reader: their own, also past ones, and the open ones when they may borrow. visitor: none */
   loans: Loan[]
   people: Person[]

@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import type { CSSProperties } from 'react'
 import { z } from 'zod'
 import { useApp } from '#/components/app.tsx'
+import { Authors } from '#/components/authors.tsx'
 import { Out, Shelf } from '#/components/shelf.tsx'
 import { Subjects } from '#/components/subjects.tsx'
 import { Cover, Icon, Page, cx } from '#/components/ui.tsx'
@@ -34,6 +35,7 @@ function Screen() {
       {subjects.length > 2 && <Subjects all={subjects} total={items.length} to={(genre) => ({ genre, ...choice })} />}
       <Shelf items={items} choice={choice} />
       <Out items={items} />
+      <Authors items={v.items} />
       {v.own && v.items.length > 0 && <OwnerTiles />}
     </Page>
   )

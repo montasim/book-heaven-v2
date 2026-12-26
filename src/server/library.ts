@@ -80,11 +80,11 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     publicOn: set.publicOn,
     paperOn: own && set.paperOn,
     budget: own ? set.budget : null,
-    books: [], loans: [], people: [], asks: [],
+    books: [], photos: {}, loans: [], people: [], asks: [],
   }
   if (closed) return base
 
-  const [seen, files, accesses, loans, people, requests, places, reminders] = await Promise.all([
+  const [seen, files, accesses, loans, people, requests, places, reminders, photos] = await Promise.all([
     db.select().from(s.book).where(visible(v, set.paperOn)).orderBy(desc(s.book.boughtOn), desc(s.book.id)),
     db.select().from(s.file),
     db.select().from(s.access),
@@ -93,6 +93,7 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     v.role === 'visitor' ? [] : own ? db.select().from(s.request).orderBy(s.request.id) : db.select().from(s.request).where(eq(s.request.personId, v.person!.id)).orderBy(s.request.id),
     v.user ? db.select().from(s.place).where(eq(s.place.userId, v.user.id)) : [],
     own ? db.select({ key: s.outbox.once }).from(s.outbox).where(and(like(s.outbox.once, 'remind-%'), isNotNull(s.outbox.sentAt))) : [],
+    db.select({ key: s.author.key, photo: s.author.photo }).from(s.author).where(isNotNull(s.author.photo)),
   ])
 
   const held = new Set(v.person ? loans.filter((l) => l.personId === v.person!.id && !l.backOn).map((l) => l.bookId) : [])
@@ -114,6 +115,8 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
     }
   }
 
+  /* a photo would tell of a hidden book */
+  const hands = new Set(seen.flatMap((b) => writers(b.author).map(bare)))
   const reminded = new Set(reminders.map((r) => r.key))
   const loanOf = (l: (typeof loans)[number]): Loan | null => {
     const mine = v.person?.id === l.personId
@@ -131,6 +134,7 @@ export async function library(real: Viewer, peek = false): Promise<Library> {
       audio: fileOf(b.id, 'audio', b.hidden),
       ...(own ? { own: { price: b.price, kind: b.shopKind, shop: b.shop, date: day(b.boughtOn), mark: b.mark, hidden: b.hidden, isbn: b.isbn } } : {}),
     })),
+    photos: Object.fromEntries(photos.filter((a) => hands.has(a.key)).map((a) => [a.key, coverUrl(a.photo)!])),
     loans: loans.map(loanOf).filter((l) => !!l && (shown.has(l.book))) as Loan[],
     people: people.map((p): Person => ({ id: p.id, name: p.removedAt ? 'Former reader' : p.name, email: p.removedAt ? '' : p.email, c: p.removedAt ? '#d5d9e6' : p.color, joined: !!p.joinedAt, gone: !!p.removedAt, quiet: p.quiet, paper: p.paper && !p.removedAt })),
     asks: requests.filter(live).map((r): Ask => ({ id: r.id, kind: r.kind, who: r.personId, book: r.bookId, until: r.until ? day(r.until) : null, note: r.note, name: r.name, email: r.email, want: r.want })).filter((r) => own || (r.book != null && shown.has(r.book))),
