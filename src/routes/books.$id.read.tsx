@@ -4,6 +4,7 @@ import { useApp } from '#/components/app.tsx'
 import { usePlayer } from '#/components/player.tsx'
 import { Opening } from '#/components/opening.tsx'
 import { Frame, type Reader, useFull } from '#/components/reader.tsx'
+import { warmPdf } from '#/lib/pdf.ts'
 import { keepPlace, notePlace, placeOf } from '#/lib/place.ts'
 import type { Item } from '#/lib/view.ts'
 import { bookTitled } from '#/lib/title.ts'
@@ -27,6 +28,7 @@ function Read({ item, full: [full, setFull] }: { item: Item; full: ReturnType<ty
   const { pause } = usePlayer()
   const router = useRouter()
   const file = item.ebook!
+  const pdf = file.mime === 'application/pdf'
   /** null until the browser told where the person stopped */
   const [at, setAt] = useState<number | null>(null)
   const [size, setSize] = useState(18)
@@ -52,6 +54,7 @@ function Read({ item, full: [full, setFull] }: { item: Item; full: ReturnType<ty
   })
   useEffect(() => {
     pause()
+    if (pdf) void warmPdf()
     setAt(Math.min(1, placeOf(lib, file)))
     try {
       setSize(Math.min(44, Math.max(14, Number(localStorage.textSize) || 18)))
@@ -102,7 +105,6 @@ function Read({ item, full: [full, setFull] }: { item: Item; full: ReturnType<ty
       localStorage.warmPage = on ? 'yes' : 'no'
     },
   }
-  const pdf = file.mime === 'application/pdf'
   const wait = (
     <Frame r={r} text={!pdf} flat>
       <Opening item={item} />

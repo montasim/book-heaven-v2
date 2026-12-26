@@ -9,6 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "postinstall": "node scripts/pdf-pages.mjs",
     "dev": "infisical run -- vite dev --port 3000",
     "build": "vite build",
     "start": "node .output/server/index.mjs",

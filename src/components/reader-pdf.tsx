@@ -19,6 +19,10 @@ class Extras {
 
 /** Bytes. Up to here one trip for the whole file is faster than many small ones. */
 const WHOLE = 5_000_000
+/** Bytes. A few pages: smaller parts take more trips, larger ones bring what nobody reads. */
+const PART = 262_144
+/** Milliseconds. The private link to a big file works for an hour (GET_SECONDS in store.ts). */
+const LINK = 55 * 60_000
 
 /** An ebook with fixed pages. */
 export default function PdfReader({ r }: { r: Reader }) {
@@ -28,17 +32,29 @@ export default function PdfReader({ r }: { r: Reader }) {
   const [done, setDone] = useState(0)
   const [two, setTwo] = useState(false)
   const [show, setShow] = useState(WHOLE_PAGE)
+  const opened = useRef(0)
   const { id, size } = r.item.ebook!
+  const [whole, setWhole] = useState(size <= WHOLE)
   useEffect(() => {
     let gone = false
     let task: PDFDocumentLoadingTask | undefined
-    loadPdf()
-      .then(({ getDocument }) => {
+    const stop = new AbortController()
+    // a big file: only the parts that are needed
+    const big = !whole
+    const tell = (loaded: number) => gone || setDone(loaded / size)
+    opened.current = Date.now()
+    const file = fetch(`/api/files/${id}`, { signal: stop.signal }).then(async (res) => {
+      if (!res.ok) throw new Error(res.statusText)
+      if (!big) return { data: await counted(res, tell) }
+      void res.body?.cancel()
+      // where the file really is: asked for there, the parts do not go through the site, which looks up the person each time
+      return { url: res.url, rangeChunkSize: PART, disableAutoFetch: true, disableStream: true }
+    })
+    Promise.all([loadPdf(), file])
+      .then(([{ getDocument }, from]) => {
         if (gone) return
-        // a big file: only the parts that are needed
-        const big = size > WHOLE
-        task = getDocument({ url: `/api/files/${id}`, disableRange: !big, disableAutoFetch: big, disableStream: big, BinaryDataFactory: Extras, useWorkerFetch: false })
-        task.onProgress = (p: { loaded: number }) => gone || setDone(p.loaded / size)
+        task = getDocument({ ...from, BinaryDataFactory: Extras, useWorkerFetch: false })
+        if (big) task.onProgress = (p: { loaded: number }) => tell(p.loaded)
         return task.promise.then(async (x) => {
           // shortcut: big files keep their white edges, looking at pages would load too much of them
           const show = big ? WHOLE_PAGE : await words(x).catch(() => WHOLE_PAGE)
@@ -50,9 +66,10 @@ export default function PdfReader({ r }: { r: Reader }) {
       .catch((e) => gone || setFailed({ cut: isCut(e) }))
     return () => {
       gone = true
+      stop.abort()
       void task?.destroy()
     }
-  }, [id, size, tries])
+  }, [id, size, whole, tries])
   useEffect(() => {
     const m = matchMedia('(min-width: 761px)')
     const on = () => setTwo(m.matches)
@@ -67,6 +84,14 @@ export default function PdfReader({ r }: { r: Reader }) {
     setPdf(null)
     setDone(0)
     setTries(tries + 1)
+  }
+  /** Opens a big file anew when that helps: the link ran out, or a page did not come because the file is damaged, which is only repaired when all of it is there. */
+  const rescue = (e?: unknown) => {
+    const late = Date.now() - opened.current > LINK
+    if (whole || (!late && (!e || isCut(e)))) return false
+    if (!late) setWhole(true)
+    again()
+    return true
   }
   if (failed || !pdf)
     return (
@@ -85,10 +110,22 @@ export default function PdfReader({ r }: { r: Reader }) {
   return (
     <Frame r={r} flat={zoom > 1} turn={{ page, pages, first: left <= 1, last, prev: () => seek(left - per), next: () => seek(left + 2 * per > pages ? pages : left + per), seek }}>
       <div className={cx('absolute inset-0 grid overflow-clip rounded-[inherit]', per === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
-        {Array.from({ length: per }, (_, k) => left + k).map((n) => n <= pages && <Leaf key={n} pdf={pdf} n={n} zoom={zoom} show={show} again={again} />)}
+        {Array.from({ length: per }, (_, k) => left + k).map((n) => n <= pages && <Leaf key={n} pdf={pdf} n={n} zoom={zoom} show={show} rescue={rescue} again={again} />)}
       </div>
     </Frame>
   )
+}
+
+/** The whole answer, telling how much has come. */
+function counted(res: Response, tell: (loaded: number) => void) {
+  let n = 0
+  const count = new TransformStream<Uint8Array, Uint8Array>({
+    transform(part, to) {
+      tell((n += part.length))
+      to.enqueue(part)
+    },
+  })
+  return new Response(res.body!.pipeThrough(count)).arrayBuffer()
 }
 
 /** The part of the pages with words on it, from a few pages across the book: without the white edges the letters are larger. */
@@ -122,7 +159,7 @@ function inkOn(from: HTMLCanvasElement) {
 /** Phones have little room for pictures, and give it back late when not told. */
 const empty = (c?: HTMLCanvasElement) => c && (c.width = c.height = 0)
 
-function Leaf({ pdf, n, zoom, show, again }: { pdf: PDFDocumentProxy; n: number; zoom: number; show: Area; again: () => void }) {
+function Leaf({ pdf, n, zoom, show, rescue, again }: { pdf: PDFDocumentProxy; n: number; zoom: number; show: Area; rescue: (e?: unknown) => boolean; again: () => void }) {
   const area = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   /* stays until the next size is drawn */
@@ -135,6 +172,8 @@ function Leaf({ pdf, n, zoom, show, again }: { pdf: PDFDocumentProxy; n: number;
     let turn = 0
     let [w, h] = [0, 0]
     const draw = async (part = show) => {
+      /* before asking: when a part was refused, pdf.js lets the other pages in it wait forever */
+      if (rescue()) return
       const mine = ++turn
       task?.cancel()
       const canvas = document.createElement('canvas')
@@ -173,7 +212,7 @@ function Leaf({ pdf, n, zoom, show, again }: { pdf: PDFDocumentProxy; n: number;
         setState('done')
       } catch (e) {
         empty(canvas)
-        if (mine === turn) setState({ cut: isCut(e) })
+        if (mine === turn && !rescue(e)) setState({ cut: isCut(e) })
       }
     }
     const seen = new ResizeObserver(() => {
@@ -193,8 +232,8 @@ function Leaf({ pdf, n, zoom, show, again }: { pdf: PDFDocumentProxy; n: number;
     <div ref={area} data-pan={zoom > 1 || undefined} className={cx('relative min-h-0 min-w-0', zoom > 1 && 'overflow-auto overscroll-contain [scrollbar-width:thin]')}>
       {state === 'wait' && <Lines />}
       {typeof state === 'object' && <Failed cut={state.cut} again={again} />}
-      {/* the white of the paper becomes the colour of the page */}
-      <div ref={box} role="img" aria-label={`Page ${n}`} className="grid size-fit min-h-full min-w-full place-items-center mix-blend-multiply dark:mix-blend-screen dark:opacity-85 dark:hue-rotate-180 dark:invert [&_canvas]:max-w-none [&_canvas]:animate-[arrive_.25s]" />
+      {/* the white of the paper becomes the colour of the page; it lies over Try again, which must stay clickable */}
+      <div ref={box} role="img" aria-label={`Page ${n}`} className="pointer-events-none grid size-fit min-h-full min-w-full place-items-center mix-blend-multiply dark:mix-blend-screen dark:opacity-85 dark:hue-rotate-180 dark:invert [&_canvas]:max-w-none [&_canvas]:animate-[arrive_.25s]" />
     </div>
   )
 }

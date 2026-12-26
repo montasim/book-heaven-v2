@@ -1,5 +1,5 @@
 import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
-import { type ReactNode, startTransition, useOptimistic, useRef, useState, useTransition, useLayoutEffect } from 'react'
+import { type ReactNode, startTransition, useEffect, useOptimistic, useRef, useState, useTransition, useLayoutEffect } from 'react'
 import { LINK } from '#/components/about.tsx'
 import { useApp } from '#/components/app.tsx'
 import { One, useLeave } from '#/components/one.tsx'
@@ -12,6 +12,7 @@ import { cash } from '#/lib/money.ts'
 import { needsOwner } from '#/lib/spending.ts'
 import { sendCover } from '#/lib/upload.ts'
 import type { FileKind, Mark } from '#/lib/types.ts'
+import { warmPdf } from '#/lib/pdf.ts'
 import { progress } from '#/lib/progress.ts'
 import { KIND_ICON, KIND_WORD, KINDS, MARK_WORD, SHOP_WORD, type Item, backOn, myAsk, whoCan } from '#/lib/view.ts'
 import { NOBODY, sameSeries } from '#/lib/series.ts'
@@ -26,6 +27,13 @@ function Screen() {
   const leave = useLeave()
   const [leaving, setLeaving] = useState(false)
   const b = v.byId.get(Number(id))
+  /* the reader is there before anyone presses Read, but the page comes first */
+  const pdf = b?.ebook?.can && b.ebook.mime === 'application/pdf'
+  useEffect(() => {
+    if (!pdf) return
+    const timer = setTimeout(() => navigator.onLine && void warmPdf(), 1500)
+    return () => clearTimeout(timer)
+  }, [pdf])
   /* just removed, on the way out */
   if (!b && leaving) return null
   if (!b) throw notFound()
