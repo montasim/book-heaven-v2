@@ -2,8 +2,9 @@ import { and, eq, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm'
 import { db } from '#/db/index.ts'
 import * as s from '#/db/schema.ts'
 import { day, iso } from '#/lib/dates.ts'
+import { bare, writers } from '#/lib/scan.ts'
 import { findBios } from './bio.ts'
-import { clearUndo } from './change.ts'
+import { clearUndo, inSeconds } from './change.ts'
 import { env } from './env.ts'
 import { remindKey, today } from './library.ts'
 import { reminderMail } from './mails.ts'
@@ -32,6 +33,15 @@ async function cleanUp() {
       const [mine] = await tx.delete(s.loose).where(and(eq(s.loose.id, f.id), lte(s.loose.deleteAt, sql`now()`))).returning()
       if (mine) await store.remove(mine.key)
     }).catch((e) => console.error(`${f.key} was not deleted`, e))
+  }
+  /* a photo of an author no book names any more, after a rename too */
+  const names = new Set((await db.select({ author: s.book.author }).from(s.book)).flatMap((b) => writers(b.author).map(bare)))
+  for (const a of await db.select().from(s.author).where(isNotNull(s.author.photo))) {
+    if (names.has(a.key)) continue
+    await db.transaction(async (tx) => {
+      const [gone] = await tx.update(s.author).set({ photo: null }).where(and(eq(s.author.id, a.id), eq(s.author.photo, a.photo!))).returning()
+      if (gone) await tx.insert(s.loose).values({ key: a.photo!, deleteAt: inSeconds(86400) })
+    })
   }
   /* people who were removed: forget who they were and their sign-in, keep the anonymous loan */
   for (const p of await db.select().from(s.person).where(and(isNotNull(s.person.removedAt), ne(s.person.email, ''), lt(s.person.removedAt, sql`now() - interval '1 minute'`)))) {

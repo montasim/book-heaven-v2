@@ -35,10 +35,13 @@ export const bookIn = z.object({
 /** bytes; the browser makes a cover much smaller than this before it is sent */
 export const MAX_COVER = 2_000_000
 export const coverUpIn = z.object({ size: z.number().int().positive().max(MAX_COVER) })
+const coverKey = z.string().regex(/^cover\/[\da-f-]{36}\.jpg$/).nullable()
 /** null goes back to the drawn cover */
-export const coverIn = z.object({ id, key: z.string().regex(/^cover\/[\da-f-]{36}\.jpg$/).nullable() })
+export const coverIn = z.object({ id, key: coverKey })
 export const byName = z.object({ name: line(200).min(1) })
 export const aboutIn = z.object({ name: line(200).min(1), bio: line(2000) })
+/** what is left out stays as it is; null takes the photo away */
+export const authorIn = z.object({ name: line(200).min(1), bio: line(2000).optional(), photo: coverKey.optional() })
 export const markIn = z.object({ id, mark: z.enum(['unread', 'reading', 'read']) })
 export const lendIn = z.object({ book: id, due: date, who: id.nullable(), name: line(80).default(''), email: email.nullable().default(null) })
   .refine((l) => l.who != null || (l.name && l.email), 'Who is it for?')

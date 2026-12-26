@@ -9,6 +9,7 @@ import type * as I from '#/lib/inputs.ts'
 import { ext, MAX_BYTES, MAX_COVER, TYPES } from '#/lib/inputs.ts'
 import { bare, sameHand, writers } from '#/lib/scan.ts'
 import type { FileKind, Want } from '#/lib/types.ts'
+import { ASK } from './bio.ts'
 import { type Change, change, inSeconds, Oops } from './change.ts'
 import { env } from './env.ts'
 import { coverUrl, mayOpen, settings, today } from './library.ts'
@@ -72,13 +73,21 @@ export const flipHidden = (userId: string, id: number) => change(userId, async (
 })
 
 /** What the owner writes about an author or a series. Empty stays empty: it is not looked up again. */
-export const saveAbout = (userId: string, what: 'author' | 'series', { name, bio }: In<typeof I.aboutIn>) => change(userId, async (c) => {
-  const [old] = await c.tx.select().from(s[what]).where(eq(s[what].key, bare(name)))
-  /* the link to Wikipedia only stays under Wikipedia's words */
-  if (!old) await c.add(what, { key: bare(name), bio })
-  else if (old.bio !== bio) await c.set(what, old.id, { bio, source: '' })
-  return 'Saved'
-})
+export async function saveAbout(userId: string, what: 'author' | 'series', { name, bio, photo }: In<typeof I.authorIn>) {
+  if (photo) await realPicture(photo)
+  return change(userId, async (c) => {
+    const [old] = await c.tx.select().from(s[what]).where(eq(s[what].key, bare(name))).for('update')
+    if (photo) await claim(c, photo)
+    const before = old && 'photo' in old ? old.photo : null
+    if (photo !== undefined && before) await c.add('loose', { key: before, deleteAt: inSeconds(86400) })
+    /* the link to Wikipedia only stays under Wikipedia's words */
+    const patch = { ...(bio !== undefined && (!old || old.bio !== bio) && { bio, source: '' }), ...(what === 'author' && photo !== undefined && photo !== before && { photo }) }
+    if (!Object.keys(patch).length) return 'Saved'
+    if (!old) await c.add(what, { key: bare(name), source: ASK, ...patch })
+    else await c.set(what, old.id, patch)
+    return 'Saved'
+  })
+}
 
 /** The stored file goes a day later, so Undo has something to bring back. */
 async function dropFile(c: Change, f: typeof s.file.$inferSelect) {
@@ -346,19 +355,23 @@ export async function startCover(size: number) {
   return { key, url: await store.putUrl(key, size, 'image/jpeg') }
 }
 
+async function realPicture(key: string) {
+  const size = (await store.size(key)) ?? 0
+  if (!size || size > MAX_COVER) throw new Oops('The picture did not arrive. Please choose it again')
+  if (!looksLike('jpg', await store.head(key, 16))) throw new Oops('This is not a real picture')
+}
+/** A sent picture now belongs to something. */
+async function claim(c: Change, key: string) {
+  const [mine] = await c.tx.select().from(s.loose).where(eq(s.loose.key, key)).for('update')
+  if (!mine) throw new Oops('The picture did not arrive. Please choose it again')
+  await c.drop('loose', mine.id)
+}
+
 export async function saveCover(userId: string, { id, key }: In<typeof I.coverIn>) {
-  if (key) {
-    const size = (await store.size(key)) ?? 0
-    if (!size || size > MAX_COVER) throw new Oops('The picture did not arrive. Please choose it again')
-    if (!looksLike('jpg', await store.head(key, 16))) throw new Oops('This is not a real picture')
-  }
+  if (key) await realPicture(key)
   return change(userId, async (c) => {
     const b = await bookBy(c, id)
-    if (key) {
-      const [mine] = await c.tx.select().from(s.loose).where(eq(s.loose.key, key)).for('update')
-      if (!mine) throw new Oops('The picture did not arrive. Please choose it again')
-      await c.drop('loose', mine.id)
-    }
+    if (key) await claim(c, key)
     if (b.cover) await c.add('loose', { key: b.cover, deleteAt: inSeconds(86400) })
     await c.set('book', id, { cover: key })
     return key ? 'Cover changed' : 'The drawn cover is back'

@@ -60,6 +60,8 @@ export const author = pgTable('author', {
   bio: text().notNull().default(''),
   /** the page it comes from; empty when the owner wrote it */
   source: text().notNull().default(''),
+  /** where the owner's photo of them is kept */
+  photo: text(),
 })
 
 /** The same about a series. */

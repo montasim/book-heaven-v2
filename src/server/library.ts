@@ -39,9 +39,16 @@ async function seen(v: Viewer) {
   if (v.role === 'visitor' && !publicOn) return []
   return db.select({ author: s.book.author, series: s.book.series }).from(s.book).where(visible(v, paperOn))
 }
-const about = async (t: typeof s.author | typeof s.series, name: string) => (await db.select({ bio: t.bio, source: t.source }).from(t).where(eq(t.key, bare(name))))[0] ?? null
-export const aboutAuthor = async (v: Viewer, name: string) => (writers(name).length === 1 && byAuthor(await seen(v), name).length ? about(s.author, name) : null)
-export const aboutSeries = async (v: Viewer, name: string) => (bare(name) && (await seen(v)).some((b) => bare(b.series) === bare(name)) ? about(s.series, name) : null)
+export async function aboutAuthor(v: Viewer, name: string) {
+  if (writers(name).length !== 1 || !byAuthor(await seen(v), name).length) return null
+  const [a] = await db.select({ bio: s.author.bio, source: s.author.source, photo: s.author.photo }).from(s.author).where(eq(s.author.key, bare(name)))
+  return a ? { ...a, photo: coverUrl(a.photo) } : null
+}
+export async function aboutSeries(v: Viewer, name: string) {
+  if (!bare(name) || !(await seen(v)).some((b) => bare(b.series) === bare(name))) return null
+  const [a] = await db.select({ bio: s.series.bio, source: s.series.source }).from(s.series).where(eq(s.series.key, bare(name)))
+  return a ?? null
+}
 
 /** May this person open this file? The one rule that every page and every download uses. */
 export function mayOpen(v: Pick<Viewer, 'role' | 'person'>, publicOn: boolean, hidden: boolean, open: boolean, who: number[]) {

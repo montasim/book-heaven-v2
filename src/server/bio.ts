@@ -1,9 +1,13 @@
+import { ne, sql } from 'drizzle-orm'
 import { db } from '#/db/index.ts'
 import * as s from '#/db/schema.ts'
 import { bare, writers } from '#/lib/scan.ts'
 import { seriesOf } from '#/lib/series.ts'
 
 /* A few lines about each author and series, from Wikipedia. Only the name is sent. */
+
+/** The source of an author who only has a photo so far: still to be looked up. */
+export const ASK = '?'
 
 const TITLES = /^(?:(?:ড|ডা|মো|প্রফেসর|অধ্যাপক|শাইখ|শায়খ|ইমাম|মুফতী|মুফতি|মাওলানা|আল্লামা|dr|prof|professor|sir)(?:\.|ঃ)?\s+)+/iu
 /** Drops how a name is said or written elsewhere: "(; Latin: [ˈmaːrkʊs]; 26 April 121 – 180)" keeps its dates. */
@@ -78,7 +82,7 @@ export async function findBios(ask = wikipedia) {
 }
 
 async function fill(table: typeof s.author | typeof s.series, all: Who[], ask: typeof wikipedia) {
-  const have = new Set((await db.select({ key: table.key }).from(table)).map((a) => a.key))
+  const have = new Set((await db.select({ key: table.key }).from(table).where(ne(table.source, ASK))).map((a) => a.key))
   const fresh = new Map<string, Who>()
   for (const { name, titles, series } of all) {
     const key = bare(name)
@@ -94,7 +98,8 @@ async function fill(table: typeof s.author | typeof s.series, all: Who[], ask: t
     if (!some.length) continue
     try {
       const found = await ask(host, some)
-      await db.insert(table).values(some.map((w, i) => ({ key: bare(w.name), ...found[i] }))).onConflictDoNothing()
+      await db.insert(table).values(some.map((w, i) => ({ key: bare(w.name), ...found[i] })))
+        .onConflictDoUpdate({ target: table.key, set: { bio: sql`excluded.bio`, source: sql`excluded.source` }, setWhere: sql`${table.source} = ${ASK}` })
     } catch (e) {
       /* these wait for the next round */
       console.error('Wikipedia could not be asked', e)

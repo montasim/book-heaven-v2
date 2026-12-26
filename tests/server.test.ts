@@ -343,12 +343,61 @@ test('waiting emails leave once, also when two workers run', async () => {
   expect((await db.select().from(s.outbox))[0]).toMatchObject({ tries: 1, sentAt: expect.any(String) })
 })
 
+const put = async (bytes: number[]) => {
+  const up = await work.startCover(bytes.length)
+  await local!.take(up.url.split('/').pop()!, new Request('http://x/', { method: 'PUT', body: Uint8Array.from(bytes) }))
+  return up.key
+}
+test('photo of an author: kept apart from the text, swapped with undo, and hidden with the book', async () => {
+  await addFile(dune)
+  await db.insert(s.author).values({ key: bare('A. Writer'), bio: 'Words', source: 'https://x' })
+  const face = async (v = visitor) => (await aboutAuthor(v, 'A. Writer'))?.photo
+  const save = (photo?: string | null, bio = 'Words') => work.saveAbout('o', 'author', { name: 'A. Writer', bio, photo })
+  const loose = async () => (await db.select().from(s.loose)).map((l) => l.key)
+  await expect(save(await put([1, 2, 3, 4]))).rejects.toThrow('not a real picture')
+  const [one, two] = [await put([0xff, 0xd8, 0xff, 1]), await put([0xff, 0xd8, 0xff, 2])]
+  await save(one)
+  /* the same words keep where they come from */
+  expect(await aboutAuthor(visitor, 'A. Writer')).toEqual({ bio: 'Words', source: 'https://x', photo: `/api/covers/${one.slice(6)}` })
+  expect(await loose()).not.toContain(one)
+  await expect(save(one)).rejects.toThrow('did not arrive')
+  await save(undefined, 'New words')
+  expect(await face()).toBe(`/api/covers/${one.slice(6)}`)
+  const swap = await save(two)
+  expect(await loose()).toContain(one)
+  await takeBack('o', swap.undo!)
+  expect(await face()).toBe(`/api/covers/${one.slice(6)}`)
+  expect(await loose()).not.toContain(one)
+  await save(null)
+  expect(await face()).toBeNull()
+  expect(await loose()).toContain(one)
+  await db.update(s.book).set({ hidden: true }).where(eq(s.book.author, 'A. Writer'))
+  await save(two)
+  expect(await face()).toBeUndefined()
+  /* someone nobody has written about yet */
+  await db.delete(s.author)
+  await save(await put([0xff, 0xd8, 0xff, 3]), '')
+  const saved = (await db.select().from(s.author))[0].photo!
+  expect(await aboutAuthor(owner, 'A. Writer')).toMatchObject({ bio: '', photo: expect.any(String) })
+  await db.delete(s.author)
+  await db.insert(s.loose).values({ key: saved, deleteAt: new Date(Date.now() + 9e7).toISOString() })
+  await work.saveAbout('o', 'author', { name: 'A. Writer', photo: saved })
+  /* a photo alone does not stop the look-up, and leaves a found text alone */
+  await findBios(async (_, whos) => whos.map(() => ({ bio: 'Found', source: 'https://x' })))
+  expect(await aboutAuthor(owner, 'A. Writer')).toMatchObject({ bio: 'Found', source: 'https://x', photo: expect.any(String) })
+  await work.saveAbout('o', 'author', { name: 'A. Writer', photo: null })
+  expect(await aboutAuthor(owner, 'A. Writer')).toEqual({ bio: 'Found', source: 'https://x', photo: null })
+  /* renamed: nobody can reach the photo any more, so it goes */
+  await db.update(s.author).set({ photo: saved })
+  await db.delete(s.loose)
+  await runJobs()
+  expect(await loose()).toEqual([])
+  await db.update(s.book).set({ author: 'B. Writer' }).where(eq(s.book.author, 'A. Writer'))
+  await runJobs()
+  expect(await loose()).toContain(saved)
+})
+
 test('covers: only a real picture, swapped with undo, and never given away for a hidden book', async () => {
-  const put = async (bytes: number[]) => {
-    const up = await work.startCover(bytes.length)
-    await local!.take(up.url.split('/').pop()!, new Request('http://x/', { method: 'PUT', body: Uint8Array.from(bytes) }))
-    return up.key
-  }
   const coverOf = async (id: number, v = as(maya)) => (await library(v)).books.find((b) => b.id === id)?.cover
   await expect(work.saveCover('o', { id: dune, key: await put([1, 2, 3, 4]) })).rejects.toThrow('not a real picture')
   const [one, two, three] = [await put([0xff, 0xd8, 0xff, 1]), await put([0xff, 0xd8, 0xff, 2]), await put([0xff, 0xd8, 0xff, 3])]
@@ -416,7 +465,7 @@ test('authors: looked up once, the words of the owner win, and a hidden book giv
   await findBios(ask)
   await findBios(ask)
   expect(asked.sort()).toEqual(['A. Writer', 'H. Idden'])
-  expect(await aboutAuthor(visitor, 'a writer')).toEqual({ bio: 'About A. Writer', source: 'https://x' })
+  expect(await aboutAuthor(visitor, 'a writer')).toEqual({ bio: 'About A. Writer', source: 'https://x', photo: null })
   expect(await aboutAuthor(visitor, 'H. Idden')).toBeNull()
   expect(await aboutAuthor(owner, 'H. Idden')).not.toBeNull()
   /* someone who has the hidden book at home may know who wrote it */
@@ -426,7 +475,7 @@ test('authors: looked up once, the words of the owner win, and a hidden book giv
   expect(await aboutAuthor(as(maya), 'H. Idden')).not.toBeNull()
   expect(await aboutAuthor(as(tariq), 'H. Idden')).toBeNull()
   const r = await work.saveAbout('o', 'author', { name: 'A. Writer', bio: 'Mine' })
-  expect(await aboutAuthor(visitor, 'A. Writer')).toEqual({ bio: 'Mine', source: '' })
+  expect(await aboutAuthor(visitor, 'A. Writer')).toEqual({ bio: 'Mine', source: '', photo: null })
   await takeBack('o', r.undo!)
   expect((await aboutAuthor(visitor, 'A. Writer'))?.source).toBe('https://x')
   await work.saveSettings({ publicOn: false })
@@ -486,6 +535,6 @@ test('people who wrote a book together are each their own', async () => {
   const [b] = await db.select().from(s.book).where(eq(s.book.id, id))
   expect([b.paper, b.author]).toEqual([true, 'Terry Pratchett, Neil Gaiman'])
   await findBios(async (_, whos) => whos.map((w) => ({ bio: `About ${w.name}`, source: '' })))
-  expect(await aboutAuthor(visitor, 'Neil Gaiman')).toEqual({ bio: 'About Neil Gaiman', source: '' })
+  expect(await aboutAuthor(visitor, 'Neil Gaiman')).toEqual({ bio: 'About Neil Gaiman', source: '', photo: null })
   expect(await aboutAuthor(visitor, 'Anne; Rice')).toBeNull()
 })

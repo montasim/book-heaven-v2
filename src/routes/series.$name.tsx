@@ -27,7 +27,7 @@ function Screen() {
     <AboutPage
       name={name}
       about={about}
-      save={(bio) => saveSeries({ data: { name, bio } })}
+      save={(bio = about?.bio ?? '') => saveSeries({ data: { name, bio } })}
       /* part 1 on top, part 2 and 3 behind it */
       fan={[two, three, one].filter(Boolean)}
       count={books.length}

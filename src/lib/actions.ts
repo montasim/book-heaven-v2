@@ -17,7 +17,7 @@ export const getAuthor = read().validator(I.byName).handler(async ({ data }) => 
 export const getSeries = read().validator(I.byName).handler(async ({ data }) => aboutSeries(await viewer(), data.name))
 
 /* the owner */
-export const saveAuthor = act().validator(I.aboutIn).handler(async ({ data }) => work.saveAbout((await asOwner()).user.id, 'author', data))
+export const saveAuthor = act().validator(I.authorIn).handler(async ({ data }) => work.saveAbout((await asOwner()).user.id, 'author', data))
 export const saveSeries = act().validator(I.aboutIn).handler(async ({ data }) => work.saveAbout((await asOwner()).user.id, 'series', data))
 export const saveBook = act().validator(I.bookIn).handler(async ({ data }) => work.addBook((await asOwner()).user.id, data))
 export const markBook = act().validator(I.markIn).handler(async ({ data }) => { await asOwner(); await work.setMark(data.id, data.mark) })

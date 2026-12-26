@@ -9,10 +9,11 @@ export const refuse = (file: File, kind: FileKind) =>
   : file.size > MAX_BYTES ? 'That file is larger than 5 GB'
   : null
 
+export const NOT_A_PICTURE = 'Choose a JPG, PNG or WebP picture'
 /** Makes a picture small enough for a cover and sends it. Drawing it again also drops what a phone writes into a photo, like the place. */
 export async function sendCover(file: File) {
   const pic = await createImageBitmap(file).catch(() => null)
-  if (!pic) throw new Error('Choose a JPG, PNG or WebP picture')
+  if (!pic) throw new Error(NOT_A_PICTURE)
   const part = Math.min(1, 800 / pic.width, 1200 / pic.height)
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(pic.width * part))

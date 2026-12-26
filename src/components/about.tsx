@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { type CSSProperties, type FormEvent, Fragment, type ReactNode, useState } from 'react'
+import { type CSSProperties, type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
+import { NOT_A_PICTURE, sendCover } from '#/lib/upload.ts'
 import type { Item } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
 import { Cover, Page, Pill, Sheet, TALL, cx } from './ui.tsx'
@@ -13,7 +14,10 @@ type Props = {
   name: string
   /** what is written about it, and the page it comes from */
   about: { bio: string; source: string } | null
-  save: (bio: string) => Promise<{ toast: string; undo: string | null }>
+  /** of an author; a series has none, so it is left out */
+  photo?: string | null
+  /** what is left out stays as it is; null takes the photo away */
+  save: (bio?: string, photo?: string | null) => Promise<{ toast: string; undo: string | null }>
   /** the last one lies on top */
   fan: Item[]
   count: number
@@ -23,7 +27,7 @@ type Props = {
   children: ReactNode
 }
 /** The page of an author or a series: books in the hand, what it is, and below that every book. */
-export function AboutPage({ name, about, save, fan, count, word, line, children }: Props) {
+export function AboutPage({ name, about, photo, save, fan, count, word, line, children }: Props) {
   const { v } = useApp()
   const [editing, setEditing] = useState(false)
   return (
@@ -37,9 +41,10 @@ export function AboutPage({ name, about, save, fan, count, word, line, children 
           </div>
           <div className="relative grid min-w-0 gap-6">
             <div>
-              <div className="flex items-start gap-3">
-                <h1 className={cx('title-1 min-w-0 flex-1 break-words', tall(name))}>{name}</h1>
-                {v.own && <Pill icon="pen" label="Edit the text" onClick={() => setEditing(true)} />}
+              <div className={cx('flex gap-3', photo ? /* a long word goes below the photo */ 'flex-wrap items-center' : 'items-start')}>
+                {photo && <img src={photo} alt="" className={cx(FACE, 'mr-1 size-20 tab:size-24')} />}
+                <h1 className={cx('title-1 flex-1 break-words', photo ? 'max-w-full min-w-min' : 'min-w-0', tall(name))}>{name}</h1>
+                {v.own && <Pill icon="pen" label={photo === undefined ? 'Edit the text' : 'Edit the text and photo'} onClick={() => setEditing(true)} />}
               </div>
               {line && <p className="mt-2 text-lg text-soft">{line}</p>}
             </div>
@@ -64,26 +69,56 @@ export function AboutPage({ name, about, save, fan, count, word, line, children 
         </div>
         {children}
       </div>
-      {editing && <Edit name={name} bio={about?.bio ?? ''} save={save} onClose={() => setEditing(false)} />}
+      {editing && <Edit name={name} bio={about?.bio ?? ''} photo={photo} save={save} onClose={() => setEditing(false)} />}
     </Page>
   )
 }
 
-function Edit({ name, bio, save, onClose }: Pick<Props, 'name' | 'save'> & { bio: string; onClose: () => void }) {
-  const { run } = useApp()
+const FACE = 'raise flex-none rounded-full object-cover object-[50%_20%]'
+
+function Edit({ name, bio, photo, save, onClose }: Pick<Props, 'name' | 'photo' | 'save'> & { bio: string; onClose: () => void }) {
+  const { run, say } = useApp()
   const [text, setText] = useState(bio)
   const [busy, setBusy] = useState(false)
+  /* chosen here, sent with Save; null takes the photo away */
+  const [file, setFile] = useState<File | null>()
+  const [url, setUrl] = useState<string>()
+  const pick = useRef<HTMLInputElement>(null)
+  const add = useRef<HTMLButtonElement>(null)
+  const here = useRef(false)
+  useEffect(() => {
+    here.current = true
+    return () => void (here.current = false)
+  }, [])
+  const [first] = useState(bio)
+  useEffect(() => {
+    if (!file) return setUrl(undefined)
+    const u = URL.createObjectURL(file)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [file])
+  const face = file === undefined ? photo : url
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setBusy(true)
-    if (await run(save(text))) onClose()
+    if (await run((async () => save(text === first ? undefined : text, file && (await sendCover(file))))()) && /* it may have been closed and opened again */ here.current) onClose()
     setBusy(false)
   }
   return (
     <Sheet label={`About ${name}`} onClose={onClose}>
       <h2 className={cx('title-1 pr-10 break-words', tall(name))}>{name}</h2>
       <form className="grid gap-6 tab:gap-6" onSubmit={submit}>
-        <textarea aria-label={`About ${name}`} placeholder="A few words about it" className="field block h-auto resize-none rounded-[22px] py-3 leading-normal" rows={8} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+        {photo !== undefined && (
+          <div className="flex flex-wrap items-center gap-3">
+            <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setFile(f) }} />
+            {face && <img src={face} onError={() => { if (file) { setFile(undefined); say(NOT_A_PICTURE) } }} alt={`Photo of ${name}`} className={cx(FACE, 'mr-1 size-20')} />}
+            <Pill ref={add} icon="camera" disabled={busy} onClick={() => pick.current!.click()}>
+              {face ? 'Change photo' : 'Add a photo'}
+            </Pill>
+            {face && <Pill icon="bin" label="Remove the photo" disabled={busy} onClick={() => { setFile(photo ? null : undefined); add.current!.focus() }} />}
+          </div>
+        )}
+        <textarea aria-label={`About ${name}`} placeholder="A few words about it" className="field block h-auto resize-none rounded-[22px] py-3 leading-normal" rows={8} maxLength={2000} value={text} readOnly={busy} onChange={(e) => setText(e.target.value)} />
         <Pill type="submit" look="go" busy={busy} className="tab:justify-self-end">
           Save
         </Pill>

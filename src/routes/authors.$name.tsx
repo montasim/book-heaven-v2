@@ -29,7 +29,7 @@ function Screen() {
   const series = allSeries(books).map((s) => ({ name: s.name, books: sameSeries(books, s.name) })).sort((a, b) => b.books.length - a.books.length)
   const others = books.filter((b) => !b.series)
   return (
-    <AboutPage name={name} about={about} save={(bio) => saveAuthor({ data: { name, bio } })} fan={books.slice(0, 3)} count={books.length} word={`${books.length === 1 ? 'book' : 'books'} on the shelf`}>
+    <AboutPage name={name} about={about} photo={about?.photo ?? null} save={(bio, photo) => saveAuthor({ data: { name, bio, photo } })} fan={books.slice(0, 3)} count={books.length} word={`${books.length === 1 ? 'book' : 'books'} on the shelf`}>
       {series.map((s) => (
         <section key={s.name} className="pb-12">
           <h2 className="title-2 mb-4">
