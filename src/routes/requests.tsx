@@ -76,7 +76,7 @@ function Row({ ask }: { ask: Ask }) {
         sheet: b && file && !file.rightsOk ? () => open({ name: 'share', book: b.id, kind, who: ask.who! }) : undefined,
       }
     }
-    return { icon: 'open', text: b?.loan ? `Out until ${short(b.loan.due!)}` : 'Wants to borrow', yes: 'Lend', off: !b || !!b.loan, sheet: () => open({ name: 'lend', book: ask.book!, who: ask.who! }) }
+    return { icon: 'book', text: b?.loan ? `Out until ${short(b.loan.due!)}` : 'Wants to borrow', yes: 'Lend', off: !b || !!b.loan, sheet: () => open({ name: 'lend', book: ask.book!, who: ask.who! }) }
   })()
 
   const answer = async (yes: boolean) => {

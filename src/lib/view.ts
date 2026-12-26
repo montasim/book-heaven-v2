@@ -27,7 +27,7 @@ export type Format = (typeof FORMATS)[number]
 /** The formats these books have, and how many of each. */
 export const formatsOf = (items: Item[]) => FORMATS.map((k) => ({ k, n: items.filter((b) => b[k]).length })).filter((f) => f.n)
 export const FORMAT_WORD = { paper: 'Paper', ebook: 'Ebooks', audio: 'Audiobooks' } as const
-export const FORMAT_ICON = { paper: 'open', ...KIND_ICON } as const
+export const FORMAT_ICON = { paper: 'book', ...KIND_ICON } as const
 
 /** When a lent book is back, as others may know it. With `today`, a reader's own late book is "soon" too. */
 export const backOn = (l: Loan, today = 0) => (l.due == null || l.due < today ? 'soon' : short(l.due))

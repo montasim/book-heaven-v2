@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNotNull, isNull, like, or } from 'drizzle-orm'
 import { db } from '#/db/index.ts'
 import * as s from '#/db/schema.ts'
-import { bare } from '#/lib/scan.ts'
+import { bare, writers } from '#/lib/scan.ts'
 import { byAuthor } from '#/lib/series.ts'
 import { day, todayIn } from '#/lib/dates.ts'
 import { OLD_GENRES, type Ask, type BookFile, type FileKind, type Library, type Loan, type Person } from '#/lib/types.ts'
@@ -29,7 +29,7 @@ async function seen(v: Viewer) {
   return db.select({ author: s.book.author, series: s.book.series }).from(s.book).where(v.role === 'owner' ? undefined : or(eq(s.book.hidden, false), held ? inArray(s.book.id, held) : undefined))
 }
 const about = async (t: typeof s.author | typeof s.series, name: string) => (await db.select({ bio: t.bio, source: t.source }).from(t).where(eq(t.key, bare(name))))[0] ?? null
-export const aboutAuthor = async (v: Viewer, name: string) => (byAuthor(await seen(v), name).length ? about(s.author, name) : null)
+export const aboutAuthor = async (v: Viewer, name: string) => (writers(name).length === 1 && byAuthor(await seen(v), name).length ? about(s.author, name) : null)
 export const aboutSeries = async (v: Viewer, name: string) => (bare(name) && (await seen(v)).some((b) => bare(b.series) === bare(name)) ? about(s.series, name) : null)
 
 /** May this person open this file? The one rule that every page and every download uses. */

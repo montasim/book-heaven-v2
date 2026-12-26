@@ -1,4 +1,4 @@
-import { bare } from './scan.ts'
+import { bare, sameHand, writers } from './scan.ts'
 import type { Book, FileKind } from './types.ts'
 
 /* Books that belong together, and books by the same person. Names count as the same however they are written. */
@@ -41,5 +41,5 @@ export function allSeries(items: InSeries[]) {
   return [...by.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export const NOBODY = 'Unknown author'
-export const byAuthor = <T extends { author: string }>(items: T[], name: string) => (name === NOBODY ? [] : items.filter((b) => bare(b.author) === bare(name)))
+/** The books of a writer, also those written with others. */
+export const byAuthor = <T extends { author: string }>(items: T[], name: string) => (writers(name).length ? items.filter((b) => sameHand(b.author, name)) : [])

@@ -184,7 +184,7 @@ function Road({ out, due }: { out: Day; due: Day }) {
   const rang = lib.today >= bell
   const at = rang ? Math.min(100, 50 + (50 * (lib.today - bell)) / Math.max(1, due - bell)) : (50 * (lib.today - out)) / Math.max(1, bell - out)
   const steps: { x: number; icon: IconName; day: Day; word: string; done?: boolean }[] = [
-    { x: 0, icon: 'open', day: out, word: 'Lent', done: true },
+    { x: 0, icon: 'book', day: out, word: 'Lent', done: true },
     ...(!lib.me!.quiet || rang ? [{ x: 50, icon: 'bell' as const, day: bell, word: 'Reminder', done: rang }] : []),
     { x: 100, icon: 'back', day: due, word: 'Return' },
   ]

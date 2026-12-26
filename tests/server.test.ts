@@ -380,3 +380,16 @@ test('reading and listening move the owner’s mark on, and nobody else’s do',
   expect(await mark()).toBe('read')
   expect((await db.select().from(s.book).where(eq(s.book.id, secret)))[0].mark).toBe('unread')
 })
+
+test('people who wrote a book together are each their own', async () => {
+  const id = await addBook('Good Omens', { paper: false, author: 'Terry Pratchett, Neil Gaiman' })
+  await addBook('Hidden', { hidden: true, author: 'Anne Rice' })
+  await addBook('Shown', { author: 'Anne' })
+  /* the paper one names only the first writer: it is the same book, and nobody is lost */
+  await work.addBook('o', { title: 'Good Omens', author: 'Terry Pratchett', genre: 'Novels & Stories', pages: null, isbn: null, about: '', series: '', part: null, price: 700, kind: 'store', shop: '', date: iso(now) } as Parameters<typeof work.addBook>[1])
+  const [b] = await db.select().from(s.book).where(eq(s.book.id, id))
+  expect([b.paper, b.author]).toEqual([true, 'Terry Pratchett, Neil Gaiman'])
+  await findBios(async (_, whos) => whos.map((w) => ({ bio: `About ${w.name}`, source: '' })))
+  expect(await aboutAuthor(visitor, 'Neil Gaiman')).toEqual({ bio: 'About Neil Gaiman', source: '' })
+  expect(await aboutAuthor(visitor, 'Anne; Rice')).toBeNull()
+})

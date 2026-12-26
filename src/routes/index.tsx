@@ -4,9 +4,10 @@ import { z } from 'zod'
 import { useApp } from '#/components/app.tsx'
 import { Logo } from '#/components/logo.tsx'
 import { Out, Shelf } from '#/components/shelf.tsx'
-import { Cover, Icon, Page, PillLink, cx } from '#/components/ui.tsx'
+import { Subjects } from '#/components/subjects.tsx'
+import { Cover, Icon, Page, cx } from '#/components/ui.tsx'
 import { cash } from '#/lib/money.ts'
-import { SHOWS, chosen, find, lately, month } from '#/lib/shelf.ts'
+import { SHOWS, chosen, find, lately, month, shelves } from '#/lib/shelf.ts'
 import { NAME } from '#/lib/title.ts'
 import type { Genre } from '#/lib/types.ts'
 import { FORMATS, type Item } from '#/lib/view.ts'
@@ -26,20 +27,12 @@ function Screen() {
   /* chosen beside the search (see top.tsx) */
   const choice = chosen(v, at)
   const items = find(v.items, { q: '', sort: 'new', ...choice }, v.own)
+  const subjects = shelves(items).map((s) => ({ genre: s.genre, n: s.books.length + (s.front ? 1 : 0) }))
   const over = v.own && month(v.paper, lib.budget!, lib.today).over
   return (
     <Page warm={over || v.items.some((b) => b.late)} className="flex flex-col pb-head">
       <h1 className="sr-only">{NAME}</h1>
-      {v.own && (
-        <div className="flex justify-end gap-2.5 pt-5">
-          <PillLink look="go" icon="plus" to="/add" className="max-tab:flex-1">
-            Add a book
-          </PillLink>
-          <PillLink icon="up" to="/upload" className="max-tab:flex-1">
-            Upload
-          </PillLink>
-        </div>
-      )}
+      {subjects.length > 2 && <Subjects all={subjects} total={items.length} to={(genre) => ({ genre, ...choice })} />}
       <Shelf items={items} choice={choice} />
       <Out items={items} />
       {v.own && v.items.length > 0 && <OwnerTiles />}

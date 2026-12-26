@@ -1,6 +1,6 @@
 import type { Genre } from '#/lib/types.ts'
 import { isbn13 } from '#/lib/isbn.ts'
-import { sameBook } from '#/lib/scan.ts'
+import { sameBook, together, writers } from '#/lib/scan.ts'
 import { partIn, seriesOf } from '#/lib/series.ts'
 
 export type Found = { title: string; author: string; genre: Genre; pages: number | null; isbn: string | null; about: string; series: string; part: number | null }
@@ -39,7 +39,7 @@ type Google = { items?: { volumeInfo: { title?: string; subtitle?: string; autho
 async function google(q: string, isbn: string | null): Promise<Found[]> {
   const j = (await get(`https://www.googleapis.com/books/v1/volumes?maxResults=6&printType=books&q=${encodeURIComponent(isbn ? `isbn:${isbn}` : q)}`)) as Google
   return (j.items ?? []).filter((i) => i.volumeInfo.title).map(({ volumeInfo: v }) => ({
-    title: v.title!, author: v.authors?.[0] ?? '', genre: genreOf((v.categories ?? []).join(' ')), pages: v.pageCount || null,
+    title: v.title!, author: together(v.authors ?? []), genre: genreOf((v.categories ?? []).join(' ')), pages: v.pageCount || null,
     isbn: isbn ?? isbn13(v.industryIdentifiers?.find((x) => x.type === 'ISBN_13')?.identifier ?? ''), about: (v.description ?? '').slice(0, 600), ...seriesOf(v.title!),
   }))
 }
@@ -48,7 +48,7 @@ type Open = { docs?: { title: string; author_name?: string[]; subject?: string[]
 async function openLibrary(q: string, isbn: string | null): Promise<Found[]> {
   const j = (await get(`https://openlibrary.org/search.json?limit=6&fields=title,author_name,subject,number_of_pages_median,isbn,series_name,series_position&q=${encodeURIComponent(isbn ? `isbn:${isbn}` : q)}`)) as Open
   return (j.docs ?? []).map((d) => ({
-    title: d.title, author: d.author_name?.[0] ?? '', genre: genreOf((d.subject ?? []).slice(0, 12).join(' ')), pages: d.number_of_pages_median || null,
+    title: d.title, author: together(d.author_name ?? []), genre: genreOf((d.subject ?? []).slice(0, 12).join(' ')), pages: d.number_of_pages_median || null,
     isbn: isbn ?? isbn13(d.isbn?.find((x) => x.length === 13) ?? ''), about: '',
     ...(d.series_name?.[0] ? { series: d.series_name[0], part: partIn(d.series_position?.[0] ?? '') } : seriesOf(d.title)),
   }))
@@ -61,7 +61,7 @@ export async function lookup(q: string): Promise<{ found: Found[]; down: boolean
   const found = [a, b].flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
   const seen = new Set<string>()
   const list = found.filter((f) => {
-    const k = `${f.title}|${f.author}`.toLowerCase()
+    const k = `${f.title}|${writers(f.author)[0] ?? ''}`.toLowerCase()
     return !seen.has(k) && !!seen.add(k)
   })
   /* Google does not know series, Open Library often does */

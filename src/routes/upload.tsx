@@ -206,7 +206,7 @@ function Upload() {
                     <input className="field" autoComplete="off" maxLength={300} value={form.title} onChange={(e) => { setLinked(false); set({ title: e.target.value }) }} />
                   </Field>
                   <Field label="Author" className="max-tab:col-span-2">
-                    <input className="field" autoComplete="off" maxLength={200} value={form.author} onChange={(e) => { setLinked(false); set({ author: e.target.value }) }} />
+                    <input className="field" autoComplete="off" placeholder="Name, name" maxLength={200} value={form.author} onChange={(e) => { setLinked(false); set({ author: e.target.value }) }} />
                   </Field>
                   <SeriesFields series={form.series} part={form.part} onChange={set} />
                   <Field label="Subject">

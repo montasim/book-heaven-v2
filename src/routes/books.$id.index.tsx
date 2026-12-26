@@ -1,12 +1,13 @@
 import { Link, createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { type ReactNode, startTransition, useEffect, useOptimistic, useRef, useState, useTransition, useLayoutEffect } from 'react'
-import { LINK } from '#/components/about.tsx'
+import { Writers } from '#/components/about.tsx'
 import { useApp } from '#/components/app.tsx'
+import { MENU, ROW, useMenu } from '#/components/menu.tsx'
 import { One, useLeave } from '#/components/one.tsx'
 import { Strip } from '#/components/strip.tsx'
-import { Bead, Cover, Face, Page, Pill, PillLink, Seg, TALL, cx } from '#/components/ui.tsx'
+import { Bead, Cover, Face, Icon, Page, Pill, PillLink, Seg, TALL, cx } from '#/components/ui.tsx'
 import { askFor, bookIsBack, cancelAsk, hideBook, markBook, removeBook, saveCover } from '#/lib/actions.ts'
-import { first } from '#/lib/art.ts'
+import { clothOf, first } from '#/lib/art.ts'
 import { days, long, short } from '#/lib/dates.ts'
 import type { IconName } from '#/lib/icons.ts'
 import { cash } from '#/lib/money.ts'
@@ -15,8 +16,9 @@ import { sendCover } from '#/lib/upload.ts'
 import type { FileKind, Mark } from '#/lib/types.ts'
 import { warmPdf } from '#/lib/pdf.ts'
 import { progress } from '#/lib/progress.ts'
-import { KIND_ICON, KIND_WORD, KINDS, MARK_WORD, SHOP_WORD, type Item, backOn, myAsk, whoCan } from '#/lib/view.ts'
-import { NOBODY, sameSeries } from '#/lib/series.ts'
+import { KIND_ICON, KIND_WORD, KINDS, MARK_WORD, SHOP_WORD, type Item, backOn, describe, myAsk, whoCan } from '#/lib/view.ts'
+import { writers } from '#/lib/scan.ts'
+import { byAuthor, sameSeries } from '#/lib/series.ts'
 import { bookTitled } from '#/lib/title.ts'
 
 export const Route = createFileRoute('/books/$id/')({ head: bookTitled(), component: Screen })
@@ -38,6 +40,7 @@ function Screen() {
   /* just removed, on the way out */
   if (!b && leaving) return null
   if (!b) throw notFound()
+  const by = writers(b.author)
 
   const remove = async () => {
     setLeaving(true)
@@ -51,29 +54,36 @@ function Screen() {
         look={b.look}
         title={b.title}
         author={b.author}
-        side={
+        below={
           <>
-            <Facts b={b} />
-            {v.own && <Tools b={b} leaving={leaving} onRemove={() => void remove()} />}
+            {b.series && <Parts b={b} />}
+            <More b={b} />
           </>
         }
-        below={b.series && <Parts key={b.id} b={b} />}
       >
-        <div className="min-w-0 max-w-full">
+        <div className="w-full">
+          <div className="mb-4 flex items-center gap-2 tab:mb-5">
+            <Link to="/books" search={{ genre: b.genre }} className="flex h-11 min-w-0 items-center gap-2 rounded-[22px] bg-bar/50 pr-4 pl-3.5 text-[14px] transition-colors hover:bg-tint hover:text-acc">
+              <i aria-hidden="true" className="h-[18px] w-[7px] flex-none rounded-[2px]" style={{ background: clothOf(b.genre) }} />
+              <span className="truncate">{b.genre}</span>
+            </Link>
+            {b.own?.hidden && (
+              <span className="flex flex-none items-center gap-2 px-1.5 text-[14px] text-soft">
+                <Icon name="hide" className="size-[18px]" />
+                Hidden
+              </span>
+            )}
+          </div>
           <h1 className={cx('title-1 break-words', TALL.test(b.title) && 'leading-[1.25]!')}>{b.title}</h1>
           <p className="mt-2.5 text-[19px] text-soft">
-            {b.author === NOBODY ? (
-              b.author
-            ) : (
-              <Link to="/authors/$name" params={{ name: b.author }} className={LINK}>
-                {b.author}
-              </Link>
-            )}
+            {by.length ? <Writers names={by} /> : b.author}
+            {(b.pages || b.copies > 1) && <span className="whitespace-nowrap">, {[b.pages && `${b.pages} pages`, b.copies > 1 && `${b.copies} copies`].filter(Boolean).join(', ')}</span>}
           </p>
         </div>
         {b.with && <Held b={b} />}
-        {v.own ? <Owner key={`own-${b.id}`} b={b} /> : <Ways b={b} />}
+        {v.own ? <Owner key={`own-${b.id}`} b={b} leaving={leaving} onRemove={() => void remove()} /> : <Ways b={b} />}
         {b.about && <About key={b.id} text={b.about} />}
+        {v.own && <Facts b={b} />}
       </One>
     </Page>
   )
@@ -179,20 +189,41 @@ function Parts({ b }: { b: Item }) {
   )
 }
 
+/** Where to go from here: other books by the same hand, then others on the same shelf. */
+function More({ b }: { b: Item }) {
+  const { lib, v } = useApp()
+  const strip = useRef<HTMLDivElement>(null)
+  const parts = sameSeries(v.items, b.series)
+  const others = v.items.filter((x) => x.id !== b.id && !parts.includes(x))
+  const same = byAuthor(others, b.author)
+  const books = [...same, ...others.filter((x) => x.genre === b.genre && !same.includes(x))].slice(0, 14)
+  if (!books.length) return null
+  return (
+    <section aria-label="More like this" className="border-t border-line pt-7">
+      <h2 className="title-2">More like this</h2>
+      <Strip of={strip} id={`more-${b.id}`} labels={['Earlier books', 'More books']} arrows="top-1/2 -translate-y-1/2!" className="-mx-2 gap-4 px-2 pt-4 pb-5 tab:gap-6">
+        {books.map((x) => (
+          /* replace: closing goes back to where the person came from, not through every book */
+          <Link key={x.id} to="/books/$id" params={{ id: String(x.id) }} replace aria-label={describe(x, lib.today)} data-book={x.id} className="w-[104px] flex-none transition-transform duration-[250ms] ease-out hover:-translate-y-1.5 tab:w-[124px]">
+            <Cover look={x.look} title={x.title} author={x.author} />
+          </Link>
+        ))}
+      </Strip>
+    </section>
+  )
+}
+
+/** What only the owner knows: how it came here and who had it. */
 function Facts({ b }: { b: Item }) {
   const { lib, v } = useApp()
-  const own = b.paper ? b.own : undefined
-  const facts: [IconName, ReactNode, string][] = [
-    ...(own ? ([...(own.price == null ? [] : [['tag', cash(own.price, lib.site.currency), 'Paid']]), ['cal', long(own.date), 'Bought'], [own.kind, own.shop, SHOP_WORD[own.kind]]] as [IconName, string, string][]) : []),
-    ['shelf', b.genre, 'Subject'],
-    ...(b.pages ? [['open', b.pages, 'Pages'] as [IconName, number, string]] : []),
-    ...(b.copies > 1 ? [['grid', b.copies, 'Copies'] as [IconName, number, string]] : []),
-  ]
-  const past = v.own ? lib.loans.filter((l) => l.book === b.id && l.back != null) : []
+  const own = b.own!
+  const facts = b.paper ? [...(own.price == null ? [] : [[cash(own.price, lib.site.currency), 'Paid']]), [long(own.date), 'Bought'], own.shop ? [own.shop, SHOP_WORD[own.kind]] : [SHOP_WORD[own.kind], 'From']] : []
+  const past = lib.loans.filter((l) => l.book === b.id && l.back != null)
+  if (!facts.length && !past.length) return null
   return (
-    <div className="flex w-full flex-wrap gap-x-2.5 gap-y-[18px]">
-      {facts.map(([icon, what, word]) => (
-        <Fact key={word} picture={<Bead icon={icon} />} what={what} word={word} />
+    <div className="flex w-full flex-wrap gap-x-9 gap-y-[18px] leading-[1.3] tab:gap-x-12">
+      {facts.map(([what, word]) => (
+        <Fact key={word} what={what} word={word} />
       ))}
       {past.map((l) => {
         const p = v.people.get(l.who!)!
@@ -201,9 +232,8 @@ function Facts({ b }: { b: Item }) {
     </div>
   )
 }
-/* two in a row, unless a word is too long for half */
-const Fact = ({ picture, what, word }: { picture: ReactNode; what: ReactNode; word: string }) => (
-  <div className="flex min-w-min basis-[calc(50%-5px)] items-center gap-2.5 leading-[1.3]">
+const Fact = ({ picture, what, word }: { picture?: ReactNode; what: string; word: string }) => (
+  <div className="flex min-w-0 items-center gap-2.5">
     {picture}
     <span className="min-w-0">
       <b className="block text-[16px] font-medium break-words">{what}</b>
@@ -240,7 +270,7 @@ const ways = 'grid w-full'
 const verb = (b: Item, kind: FileKind) => (b[kind]!.at ? 'Continue' : kind === 'ebook' ? 'Read' : 'Listen')
 const place = { ebook: '/books/$id/read', audio: '/books/$id/listen' } as const
 
-function Owner({ b }: { b: Item }) {
+function Owner({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: () => void }) {
   const { v, run, open } = useApp()
   const id = String(b.id)
   const own = b.own!
@@ -251,53 +281,63 @@ function Owner({ b }: { b: Item }) {
   const main = b.paper ? null : KINDS.find((kind) => b[kind])
   return (
     <>
-      {b.paper && !b.loan && (
-        <Pill look="go" icon="arrow" className="tab:min-w-[148px]" onClick={() => open({ name: 'lend', book: b.id })}>
-          Lend
-        </Pill>
-      )}
-      <Seg
-        label="Reading"
-        value={mark}
-        options={(Object.keys(MARK_WORD) as Mark[]).map((value) => ({ value, label: MARK_WORD[value] }))}
-        onPick={(mark) =>
-          startTransition(async () => {
-            setMark(mark)
-            line.current.want = mark
-            await (line.current.end = line.current.end.then(async () => {
-              if (line.current.want === mark) await run(markBook({ data: { id: b.id, mark } }))
-            }))
-          })
-        }
-        item="flex-1 tab:flex-none"
-      />
-      <div className={ways}>
-        {KINDS.map((kind) => {
-          const word = KIND_WORD[kind]
-          const { faces, icon } = whoCan(b, kind, v.people)
-          return (
-            <Way key={kind} icon={KIND_ICON[kind]} off={!b[kind]} name={word} done={progress(b, kind)} say={!b[kind] ? 'No file yet' : own.hidden ? 'Hidden' : b[kind].open ? 'Open to everyone' : faces.map((p) => first(p.name)).join(', ') || 'Only you'}>
-              {b[kind] ? (
-                <>
-                  <span className="flex max-tab:hidden" aria-hidden="true">
-                    {faces.slice(0, 3).map((p) => (
-                      <Face key={p.id} name={p.name} color={p.c} className="-ml-2 size-[30px] border-2 border-card text-[11px] first:ml-0" />
-                    ))}
-                  </span>
-                  <Pill icon={icon} label={`Who can open the ${word.toLowerCase()}`} onClick={() => open({ name: 'share', book: b.id, kind })} />
-                  <PillLink look={kind === main ? 'go' : 'plain'} to={place[kind]} params={{ id }} className="tab:min-w-[104px]">
-                    {verb(b, kind)}
-                  </PillLink>
-                </>
-              ) : (
-                <PillLink icon="plus" label={`Add ${word.toLowerCase()}`} to="/upload" search={{ book: b.id, kind }} className="tab:min-w-[104px]">
-                  Add
-                </PillLink>
-              )}
-            </Way>
-          )
-        })}
+      <div className="relative z-2 flex w-full gap-2.5 max-[399px]:gap-1.5">
+        {b.paper && !b.loan && (
+          <Pill look="go" icon="arrow" className="max-tab:px-4 max-[399px]:[&_svg]:hidden lap:min-w-[148px]" onClick={() => open({ name: 'lend', book: b.id })}>
+            Lend
+          </Pill>
+        )}
+        <Seg
+          label="Reading"
+          value={mark}
+          options={(Object.keys(MARK_WORD) as Mark[]).map((value) => ({ value, label: MARK_WORD[value] }))}
+          onPick={(mark) =>
+            startTransition(async () => {
+              setMark(mark)
+              line.current.want = mark
+              await (line.current.end = line.current.end.then(async () => {
+                if (line.current.want === mark) await run(markBook({ data: { id: b.id, mark } }))
+              }))
+            })
+          }
+          className="max-tab:min-w-0 max-tab:flex-1"
+          item="flex-1 max-tab:px-1.5 max-[374px]:px-0.5! max-[374px]:text-[13px] max-lap:tab:px-2.5 tab:flex-none"
+        />
+        <Tools b={b} leaving={leaving} onRemove={onRemove} />
       </div>
+      {KINDS.some((kind) => b[kind]) && (
+        <div className={ways}>
+          {KINDS.map((kind) => {
+            const f = b[kind]
+            if (!f) return null
+            const word = KIND_WORD[kind]
+            const { faces, icon } = whoCan(b, kind, v.people)
+            return (
+              <Way key={kind} icon={KIND_ICON[kind]} off={false} name={word} done={progress(b, kind)} say={own.hidden ? 'Hidden' : f.open ? 'Open to everyone' : faces.map((p) => first(p.name)).join(', ') || 'Only you'}>
+                <span className="flex max-tab:hidden" aria-hidden="true">
+                  {faces.slice(0, 3).map((p) => (
+                    <Face key={p.id} name={p.name} color={p.c} className="-ml-2 size-[30px] border-2 border-card text-[11px] first:ml-0" />
+                  ))}
+                </span>
+                <Pill icon={icon} label={`Who can open the ${word.toLowerCase()}`} onClick={() => open({ name: 'share', book: b.id, kind })} />
+                <PillLink look={kind === main ? 'go' : 'plain'} to={place[kind]} params={{ id }} className="tab:min-w-[104px]">
+                  {verb(b, kind)}
+                </PillLink>
+              </Way>
+            )
+          })}
+        </div>
+      )}
+      {KINDS.some((kind) => !b[kind]) && (
+        <div className="flex flex-wrap gap-2.5">
+          {KINDS.filter((kind) => !b[kind]).map((kind) => (
+            <Link key={kind} to="/upload" search={{ book: b.id, kind }} className="flex h-11 items-center gap-2 rounded-[22px] border-[1.5px] border-dashed border-edge px-3.5 text-[14px] text-soft transition-colors hover:border-acc hover:text-acc">
+              <Icon name={KIND_ICON[kind]} className="size-[18px]" />
+              Add {KIND_WORD[kind].toLowerCase()}
+            </Link>
+          ))}
+        </div>
+      )}
     </>
   )
 }
@@ -305,23 +345,56 @@ function Owner({ b }: { b: Item }) {
 /** What the owner can change about the book itself. */
 function Tools({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: () => void }) {
   const { run } = useApp()
+  const { open, setOpen, box, close } = useMenu()
   const [busy, start] = useTransition()
-  /** the button that was pressed: only that one shows that it works */
-  const [at, setAt] = useState('')
   const id = String(b.id)
   const own = b.own!
   const file = b.ebook ?? b.audio
   const picture = useRef<HTMLInputElement>(null)
   const cover = (f: File | null) => start(async () => void (await run((async () => saveCover({ data: { id: b.id, key: f && (await sendCover(f)) } }))())))
+  const row = (icon: IconName, word: string, act: () => void, hot?: boolean) => (
+    <button
+      type="button"
+      className={cx(ROW, 'hover:bg-fill', hot && 'text-hot')}
+      onClick={() => {
+        close()
+        act()
+      }}
+    >
+      <Icon name={icon} />
+      {word}
+    </button>
+  )
+  const edit = (
+    <>
+      <Icon name="pen" />
+      Edit
+    </>
+  )
   return (
-      <div className="flex flex-wrap items-center gap-3 tab:gap-2">
-        {b.paper || !file ? <PillLink icon="pen" label="Edit" to="/books/$id/edit" params={{ id }} /> : <PillLink icon="pen" label="Edit" to="/upload" search={{ edit: file.id }} />}
-        <input ref={picture} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setAt('picture'); cover(f) } }} />
-        <Pill icon="camera" label={b.cover ? 'Change the cover picture' : 'Add a cover picture'} disabled={busy} busy={busy && at === 'picture'} onClick={() => picture.current!.click()} />
-        {b.cover && <Pill icon="shuffle" label="Use the drawn cover" disabled={busy} busy={busy && at === 'drawn'} onClick={() => { setAt('drawn'); cover(null) }} />}
-        <Pill icon={own.hidden ? 'hide' : 'eye'} label={own.hidden ? 'Hidden from others' : 'Others can see this'} disabled={busy} busy={busy && at === 'hide'} onClick={() => { setAt('hide'); start(async () => void (await run(hideBook({ data: { id: b.id } })))) }} />
-        <Pill icon="bin" label="Remove" busy={leaving} onClick={onRemove} />
+    <>
+      <input ref={picture} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cover(f) }} />
+      <div ref={box} className="relative flex-none">
+        <Pill icon="more" label="Change this book" aria-expanded={open} busy={busy || leaving} onClick={() => setOpen(!open)} />
+        {open && (
+          <div role="group" aria-label="Change this book" className={cx(MENU, 'w-60')}>
+            {b.paper || !file ? (
+              <Link to="/books/$id/edit" params={{ id }} className={cx(ROW, 'hover:bg-fill')}>
+                {edit}
+              </Link>
+            ) : (
+              <Link to="/upload" search={{ edit: file.id }} className={cx(ROW, 'hover:bg-fill')}>
+                {edit}
+              </Link>
+            )}
+            {row('camera', b.cover ? 'Change the picture' : 'Add a picture', () => picture.current!.click())}
+            {b.cover && row('shuffle', 'Use the drawn cover', () => cover(null))}
+            {row(own.hidden ? 'eye' : 'hide', own.hidden ? 'Show to others' : 'Hide from others', () => start(async () => void (await run(hideBook({ data: { id: b.id } })))))}
+            {row('bin', 'Remove', onRemove, true)}
+          </div>
+        )}
       </div>
+    </>
   )
 }
 
@@ -361,7 +434,7 @@ function Ways({ b }: { b: Item }) {
     <div className={ways}>
       {b.paper && (
         <Way
-          icon="open"
+          icon="book"
           off={!!b.loan}
           name="Paper book"
           hot={late}

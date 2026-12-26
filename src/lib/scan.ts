@@ -14,9 +14,39 @@ export function isbnIn(text: string) {
 
 /** The letters of a name only, to compare two ways of writing it. */
 export const bare = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]|[\u0300-\u036f]/gu, '')
+export const NOBODY = 'Unknown author'
+const AFTER = /^(?:jr|sr|ph\.?\s?d|m\.?d|ii|iii|iv)\.?$/i
+/** "Textbook Board": its "and" does not stand between two people */
+const OFFICE = /(?:board|institute|council|association|society|university|press|department|ministry|বোর্ড|একাডেমি|একাডেমী|ফাউন্ডেশন|ইনস্টিটিউট|পরিষদ|সমিতি|বিশ্ববিদ্যালয়|মন্ত্রণালয়|বিভাগ)$/iu
+/** Everyone who wrote a book, from the one line that names them: "A, B and C". shortcut: "Le Guin, Ursula K." counts as two people, a list of names per book would know better. */
+export function writers(author: string) {
+  if (author === NOBODY) return []
+  const line = author.trim().normalize('NFC')
+  /* one word and a comma: "Dostoevsky, Fyodor" is one person */
+  if (/^[\p{Script=Latin}\p{M}'’-]+,[^,;&]+$/u.test(line) && !/\sand\s/i.test(line)) return [line]
+  const all: string[] = []
+  /* "Tolkien, J.R.R.; Lewis, C.S." */
+  const between = line.includes(';') ? /;/ : OFFICE.test(line) ? /\s*[,&]\s*/ : /\s*[,&]\s*(?:(?:and|ও|এবং)\s+)?|\s+(?:and|ও|এবং)\s+/iu
+  for (const name of line.split(between).map((x) => x.trim())) {
+    if (AFTER.test(name) && all.length) all[all.length - 1] += `, ${name}`
+    else if (bare(name) && !all.some((x) => bare(x) === bare(name))) all.push(name)
+  }
+  return all
+}
+/** The line for a list of names. "and", because "Homer, Robert Fagles" reads as one person. */
+export function together(names: string[]) {
+  /* a schoolbook may name twenty */
+  const all = names.slice(0, 4).filter((_, i) => names.slice(0, i + 1).join(', ').length < 196)
+  const last = all.pop()
+  return all.length ? `${all.join(', ')}${/\p{Script=Latin}/u.test(all[0]) ? ' and' : ','} ${last}` : (last ?? names[0] ?? '').slice(0, 200)
+}
+/** "Pratchett, Terry" next to others would look like two people. */
+export const turned = (name: string) => name.replace(/^([^,]+), ([^,]+)$/, (all, a: string, b: string) => (AFTER.test(b) ? all : `${b} ${a}`))
+/** Whether two lines name someone in common; one library may know only the first writer. */
+export const sameHand = (a: string, b: string) => bare(a) === bare(b) || writers(a).some((x) => writers(b).some((y) => bare(x) === bare(y)))
 type Known = { title: string; author: string; isbn: string | null }
 /** The same ISBN, or the same title and author however they are written. */
-export const sameBook = (a: Known, b: Known) => (!!a.isbn && a.isbn === b.isbn) || (!!bare(a.title) && bare(a.title) === bare(b.title) && bare(a.author) === bare(b.author))
+export const sameBook = (a: Known, b: Known) => (!!a.isbn && a.isbn === b.isbn) || (!!bare(a.title) && bare(a.title) === bare(b.title) && sameHand(a.author, b.author))
 
 const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? []
 type Line = { text: string; confidence: number; height: number }

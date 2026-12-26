@@ -37,6 +37,10 @@ export function AccountSheet() {
       <div>
         {own && (
           <>
+            <Link to="/files" onClick={close} className={ROW}>
+              <Sign name="screen" />
+              Files and access
+            </Link>
             <Link to="/" search={{ peek: true }} onClick={close} className={ROW}>
               <Sign name="eye" />
               See the public page

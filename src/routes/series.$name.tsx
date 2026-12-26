@@ -1,10 +1,10 @@
-import { Link, createFileRoute, notFound } from '@tanstack/react-router'
-import { Fragment } from 'react'
-import { AboutPage, LINK } from '#/components/about.tsx'
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { AboutPage, Writers } from '#/components/about.tsx'
 import { useApp } from '#/components/app.tsx'
 import { Wall } from '#/components/wall.tsx'
 import { getSeries, saveSeries } from '#/lib/actions.ts'
-import { NOBODY, byAuthor, sameSeries } from '#/lib/series.ts'
+import { bare, writers } from '#/lib/scan.ts'
+import { sameSeries } from '#/lib/series.ts'
 import { tab } from '#/lib/title.ts'
 
 export const Route = createFileRoute('/series/$name')({
@@ -21,7 +21,7 @@ function Screen() {
 
   const name = books[0].series
   /* one of each, however the name is written */
-  const authors = books.filter((b) => b.author !== NOBODY && byAuthor(books, b.author)[0] === b).map((b) => b.author)
+  const authors = books.flatMap((b) => writers(b.author)).filter((x, i, all) => all.findIndex((y) => bare(y) === bare(x)) === i)
   const [one, two, three] = books
   return (
     <AboutPage
@@ -32,17 +32,7 @@ function Screen() {
       fan={[two, three, one].filter(Boolean)}
       count={books.length}
       word={`${books.length === 1 ? 'part' : 'parts'} on the shelf`}
-      line={
-        authors.length > 0 &&
-        authors.map((a, i) => (
-          <Fragment key={a}>
-            {i > 0 && ', '}
-            <Link to="/authors/$name" params={{ name: a }} className={LINK}>
-              {a}
-            </Link>
-          </Fragment>
-        ))
-      }
+      line={authors.length > 0 && <Writers names={authors} />}
     >
       <h2 className="sr-only">Books</h2>
       <Wall books={books} parts className="pb-14" />

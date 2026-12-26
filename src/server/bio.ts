@@ -1,7 +1,7 @@
 import { db } from '#/db/index.ts'
 import * as s from '#/db/schema.ts'
-import { bare } from '#/lib/scan.ts'
-import { NOBODY, seriesOf } from '#/lib/series.ts'
+import { bare, writers } from '#/lib/scan.ts'
+import { seriesOf } from '#/lib/series.ts'
 
 /* A few lines about each author and series, from Wikipedia. Only the name is sent. */
 
@@ -73,8 +73,8 @@ async function wikipedia(host: string, whos: Who[]) {
 /** Looks up authors and series nobody has looked up yet, some in every round. One that is not found is not asked for again. */
 export async function findBios(ask = wikipedia) {
   const books = await db.select({ author: s.book.author, series: s.book.series, title: s.book.title }).from(s.book)
-  await fill(s.author, books.filter((b) => b.author !== NOBODY).map((b) => ({ name: b.author, titles: [b.title] })), ask)
-  await fill(s.series, books.map((b) => ({ name: b.series, titles: b.author === NOBODY ? [b.title] : [b.author, b.title], series: true })), ask)
+  await fill(s.author, books.flatMap((b) => writers(b.author).map((name) => ({ name, titles: [b.title] }))), ask)
+  await fill(s.series, books.map((b) => ({ name: b.series, titles: [...writers(b.author), b.title], series: true })), ask)
 }
 
 async function fill(table: typeof s.author | typeof s.series, all: Who[], ask: typeof wikipedia) {

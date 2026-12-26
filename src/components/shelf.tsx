@@ -7,8 +7,7 @@ import { useApp } from './app.tsx'
 import { Back, SPINE } from './pulled.tsx'
 import { Scene } from './scene.tsx'
 import { Strip } from './strip.tsx'
-import { Subjects } from './subjects.tsx'
-import { Cover, Face, Icon, cx } from './ui.tsx'
+import { Cover, Face, Icon, PillLink, cx } from './ui.tsx'
 
 /* one after the other, but nobody waits for the ones out of sight */
 const rise = (i: number): CSSProperties => ({ animationDelay: `${Math.min(i, 24) * 22}ms` })
@@ -79,19 +78,20 @@ export function Shelf({ items, choice }: { items: Item[]; choice: Choice }) {
       <div className="title-2 grid justify-items-center gap-1 py-10 text-center">
         <Scene name={v.items.length ? 'search' : 'first'} className="h-[200px]" />
         <p>{v.items.length ? 'Not on the shelf' : 'No books yet'}</p>
+        {v.own && !v.items.length && (
+          <PillLink look="go" icon="plus" to="/add" className="mt-4 text-[15px]">
+            Add a book
+          </PillLink>
+        )}
       </div>
     )
-  const all = shelves(items)
   return (
-    <>
-      {all.length > 2 && <Subjects all={all.map((s) => ({ genre: s.genre, n: s.books.length + (s.front ? 1 : 0) }))} total={items.length} to={(genre) => ({ genre, ...choice })} />}
-      <div className="flex flex-wrap gap-x-10 gap-y-9 pt-6 pb-10 [--t:1.3px] tab:[--t:clamp(1.3px,.19vh,1.65px)]">
-        {all.map((s) => (
-          /* another choice starts at the beginning of the shelf */
-          <Board key={`${Object.values(choice).join()} ${s.genre}`} {...s} choice={choice} today={lib.today} />
-        ))}
-      </div>
-    </>
+    <div className="flex flex-wrap gap-x-10 gap-y-9 pt-6 pb-10 [--t:1.3px] tab:[--t:clamp(1.3px,.19vh,1.65px)]">
+      {shelves(items).map((s) => (
+        /* another choice starts at the beginning of the shelf */
+        <Board key={`${Object.values(choice).join()} ${s.genre}`} {...s} choice={choice} today={lib.today} />
+      ))}
+    </div>
   )
 }
 

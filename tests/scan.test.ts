@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { fits, isbnIn, largest, sameBook } from '#/lib/scan.ts'
+import { fits, isbnIn, largest, sameBook, together, turned, writers } from '#/lib/scan.ts'
 
 test('the ISBN in what a code says', () => {
   expect(isbnIn('9780735211292')).toBe('9780735211292')
@@ -32,4 +32,32 @@ test('the words of a cover', () => {
   expect(read).toBe('atomic habits james clear')
   expect(fits(read, { title: 'Atomic Habits', author: 'James Clear' })).toBe(true)
   expect(fits(read, { title: 'Dune', author: 'Frank Herbert' })).toBe(false)
+})
+
+test.each([
+  ['পিটার ডি. শিফ, অ্যান্ড্রু জে. শিফ', ['পিটার ডি. শিফ', 'অ্যান্ড্রু জে. শিফ']],
+  ['শুভ, রাফি ও রিনি', ['শুভ', 'রাফি', 'রিনি']],
+  ['Neil Gaiman & Terry Pratchett', ['Neil Gaiman', 'Terry Pratchett']],
+  ['Ann Lee, Bo Sand, and Al Anders', ['Ann Lee', 'Bo Sand', 'Al Anders']],
+  ['Dostoevsky, Fyodor', ['Dostoevsky, Fyodor']],
+  ['Martin Luther King, Jr., Ann Lee', ['Martin Luther King, Jr.', 'Ann Lee']],
+  ['Ann Lee, ann lee,', ['Ann Lee']],
+  ['প্রফেসর ড. ওমর ওসমান', ['প্রফেসর ড. ওমর ওসমান']],
+  ['Tolkien, J.R.R.; Lewis, C.S.', ['Tolkien, J.R.R.', 'Lewis, C.S.']],
+  ['National Curriculum and Textbook Board', ['National Curriculum and Textbook Board']],
+  ['জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড', ['জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড'.normalize('NFC')]],
+  ['Unknown author', []],
+  ['', []],
+])('the writers in "%s"', (line, names) => expect(writers(line)).toEqual(names))
+
+test('a list of names becomes a line that splits again', () => {
+  for (const names of [['Homer', 'Robert Fagles'], ['Plato', 'Bo Sand', 'Al Lee'], ['শুভ', 'রাফি'], ['Homer']]) expect(writers(together(names))).toEqual(names)
+  expect(together([])).toBe('')
+  expect(['Pratchett, Terry', 'Martin Luther King, Jr.', 'Homer'].map(turned)).toEqual(['Terry Pratchett', 'Martin Luther King, Jr.', 'Homer'])
+})
+
+test('a book is the same when only its first writer is known', () => {
+  const b = { title: 'Good Omens', author: 'Neil Gaiman, Terry Pratchett', isbn: null }
+  expect(sameBook(b, { ...b, author: 'Neil Gaiman' })).toBe(true)
+  expect(sameBook(b, { ...b, author: 'Neil Young' })).toBe(false)
 })

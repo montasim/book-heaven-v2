@@ -91,7 +91,7 @@ export function BookForm({ start, edit, last, onSaved, onOwned, onCancel }: { st
                 <input className="field" autoComplete="off" autoFocus={!edit} maxLength={300} value={f.title} onChange={(e) => set({ title: e.target.value, ...(!edit && { isbn: start.isbn, about: '', ...(guessed && named(e.target.value)) }) })} />
               </Field>
               <Field label="Author">
-                <input className="field" autoComplete="off" maxLength={200} value={f.author} onChange={(e) => set({ author: e.target.value })} />
+                <input className="field" autoComplete="off" placeholder="Name, name" maxLength={200} value={f.author} onChange={(e) => set({ author: e.target.value })} />
               </Field>
               {!edit && (
                 <Matches

@@ -6,6 +6,7 @@ import { allSeries } from '#/lib/series.ts'
 import { useApp } from './app.tsx'
 import { CloseLink } from './close.tsx'
 import { Logo } from './logo.tsx'
+import { MENU, ROW, useMenu } from './menu.tsx'
 import { setDark, useDark } from './theme.ts'
 import type { IconName } from '#/lib/icons.ts'
 import { Face, Icon, Pill, PillLink, cx } from './ui.tsx'
@@ -80,33 +81,36 @@ function Find() {
 const SHOW_WORD = { lent: 'Lent', unread: 'Unread', here: 'To borrow' } as const
 const SHOW_ICON = { lent: 'lend', unread: 'clock', here: 'shelf' } as const
 
+/** Everything that puts something new in the library. */
+function Add() {
+  const { open, setOpen, box } = useMenu()
+  return (
+    /* on phones the list hangs from the whole row: under this button it would leave the screen */
+    <div ref={box} className="flex-none tab:relative">
+      <Pill look="go" icon="plus" label="Add" aria-expanded={open} className="max-[374px]:w-11 [&_svg]:transition-transform aria-expanded:[&_svg]:rotate-45" onClick={() => setOpen(!open)} />
+      {open && (
+        <div role="group" aria-label="Add" className={cx(MENU, 'w-52')} onClick={() => setOpen(false)}>
+          <Link to="/add" className={cx(ROW, 'hover:bg-fill')}>
+            <Icon name="book" />
+            Add a book
+          </Link>
+          <Link to="/upload" className={cx(ROW, 'hover:bg-fill')}>
+            <Icon name="screen" />
+            Upload an ebook
+          </Link>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** On the home screen: which books stand on the shelves. While some are left out, the button says which are there. */
 function Filter() {
   const { v } = useApp()
   const navigate = useNavigate()
   const path = useRouterState({ select: (s) => s.location.pathname })
   const at = useSearch({ strict: false })
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-
-  const close = () => {
-    setOpen(false)
-    box.current?.querySelector('button')?.focus()
-  }
-  useEffect(() => {
-    if (!open) return
-    const away = (e: Event) => !box.current?.contains(e.target as Node) && setOpen(false)
-    /* on the window: Safari does not focus a button that is clicked. An open select closes first */
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && (e.target as Element).tagName !== 'OPTION' && close()
-    addEventListener('keydown', esc)
-    addEventListener('pointerdown', away)
-    addEventListener('focusin', away)
-    return () => {
-      removeEventListener('keydown', esc)
-      removeEventListener('pointerdown', away)
-      removeEventListener('focusin', away)
-    }
-  }, [open])
+  const { open, setOpen, box, close } = useMenu()
 
   if (path !== '/' || !v.items.length) return null
   const { show, kind, series } = chosen(v, at)
@@ -119,7 +123,7 @@ function Filter() {
   const set = (more: { show?: Show; kind?: typeof kind; series?: string }) => void navigate({ to: '.', search: (s) => ({ ...s, ...more }), replace: true })
   const on = [show !== 'all' && SHOW_WORD[show], kind && FORMAT_WORD[kind], series].filter((s) => !!s)
   const row = (key: string, icon: IconName, word: string, n: number, pressed: boolean, onClick: () => void) => (
-    <button key={key} type="button" aria-pressed={pressed} onClick={onClick} className={cx('flex h-11 flex-none items-center gap-3 rounded-[20px] px-3.5 transition-colors', pressed ? 'bg-tint font-medium text-acc' : 'hover:bg-fill')}>
+    <button key={key} type="button" aria-pressed={pressed} onClick={onClick} className={cx(ROW, pressed ? 'bg-tint font-medium text-acc' : 'hover:bg-fill')}>
       <Icon name={icon} />
       {word}
       <span className={cx('ml-auto tabular-nums', !pressed && 'text-soft')}>{n}</span>
@@ -145,7 +149,7 @@ function Filter() {
         )}
       </Pill>
       {open && (
-        <div role="group" aria-label="Filter" className="raise absolute top-14 right-0 flex max-h-[calc(100dvh-var(--nav)-24px)] w-64 animate-[rise_.22s_var(--soften)] flex-col gap-0.5 overflow-y-auto rounded-[26px] p-1.5 [--from:-8px]">
+        <div role="group" aria-label="Filter" className={cx(MENU, 'max-h-[calc(100dvh-var(--nav)-24px)] w-64 overflow-y-auto')}>
           {row('all', 'grid', 'All', v.items.length, !on.length, pick({ show: undefined, kind: undefined, series: undefined }))}
           {/* the same one again takes it away */}
           {shows.map(({ k, n }) => row(k, SHOW_ICON[k], SHOW_WORD[k], n, k === show, pick({ show: k === show ? undefined : k, ...(k === 'here' && { kind: undefined }) })))}
@@ -208,10 +212,9 @@ export function Top() {
   const at = useScroll()
   if (WHOLE.test(path)) return null
 
-  const files = v.items.reduce((n, b) => n + Number(!!b.ebook) + Number(!!b.audio), 0)
   const out = lib.closed && path === '/signin' ? null : outOf(path, search, v.own)
   const low = at === 'down'
-  const small = 'max-tab:px-[13px] aria-[current=page]:text-acc'
+  const small = 'max-tab:px-[13px] max-[374px]:px-2.5! aria-[current=page]:text-acc'
   return (
     /* the space above it leaves with the page, and 12px stay */
     <header className="pointer-events-none sticky top-[calc(12px-var(--head))] z-10 -mb-3 px-gutter pt-(--head) pb-3 *:pointer-events-auto">
@@ -226,19 +229,13 @@ export function Top() {
             <Filter />
           </div>
         )}
-        <div className="flex justify-end gap-1.5 tab:gap-2.5">
+        <div className="relative flex justify-end gap-1.5 tab:gap-2.5">
+          {/* not where one is adding already */}
+          {v.own && !FORM.test(path) && path !== '/files' && <Add />}
           {v.own && (
-            <>
-              <PillLink to="/books" activeOptions={{ exact: true, includeSearch: false }} icon="shelf" label={`${v.items.length} books`} className={cx(small, 'max-desk:px-[13px]')}>
-                <span className="max-desk:hidden">{v.items.length}</span>
-              </PillLink>
-              <PillLink to="/files" icon="screen" label={`${files} ebooks and audiobooks`} className={cx(small, 'max-desk:px-[13px]', out && 'max-[374px]:hidden')}>
-                <span className="max-desk:hidden">{files}</span>
-              </PillLink>
-              <PillLink to="/requests" icon="inbox" label={`${v.asks.length} waiting`} className={cx(small, 'max-desk:px-[13px]')}>
-                {v.asks.length > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-xl bg-hot px-[7px] text-[13px] font-semibold text-card">{v.asks.length}</span>}
-              </PillLink>
-            </>
+            <PillLink to="/requests" icon="inbox" label={`${v.asks.length} waiting`} className={cx(small, 'max-desk:px-[13px]')}>
+              {v.asks.length > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-xl bg-hot px-[7px] text-[13px] font-semibold text-card">{v.asks.length}</span>}
+            </PillLink>
           )}
           {v.visitor && (
             <>
@@ -256,7 +253,7 @@ export function Top() {
               <span className="max-tab:hidden">My books</span>
             </PillLink>
           )}
-          {(v.own || v.member) && <Pill icon="user" label="Account" onClick={() => open({ name: 'account' })} />}
+          {(v.own || v.member) && <Pill icon="user" label="Account" className="max-[374px]:w-11" onClick={() => open({ name: 'account' })} />}
           {out && <CloseLink {...out} />}
         </div>
       </div>

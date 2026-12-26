@@ -1,14 +1,16 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { beside } from '#/lib/beside.ts'
+import { beside, facing } from '#/lib/beside.ts'
 import type { IconName } from '#/lib/icons.ts'
 import { type Item, KINDS, KIND_ICON, KIND_WORD, type View, backOn } from '#/lib/view.ts'
+import { Turned } from './turned.tsx'
 import { Icon, cx } from './ui.tsx'
 
 type Shown = { el: HTMLElement; b?: Item; text?: string }
+const onShelf = (el: Element | null | undefined) => !!el?.matches('[data-spine]')
 
 function About({ b, today }: { b: Item; today: number }) {
   const facts: { icon: IconName; word: string; hot?: boolean }[] = [
-    ...(b.loan ? [{ icon: 'cal' as const, word: b.with ? `With ${b.with.name}` : `Back ${backOn(b.loan, today)}`, hot: b.late }] : b.paper ? [{ icon: 'open' as const, word: b.copies > 1 ? `${b.copies} copies` : 'Paper' }] : []),
+    ...(b.loan ? [{ icon: 'cal' as const, word: b.with ? `With ${b.with.name}` : `Back ${backOn(b.loan, today)}`, hot: b.late }] : b.paper ? [{ icon: 'book' as const, word: b.copies > 1 ? `${b.copies} copies` : 'Paper' }] : []),
     ...KINDS.filter((k) => b[k]).map((k) => ({ icon: b[k]!.can ? KIND_ICON[k] : ('lock' as const), word: KIND_WORD[k] })),
   ]
   return (
@@ -31,6 +33,8 @@ function About({ b, today }: { b: Item; today: number }) {
 export function Tip({ byId, today, path }: { byId: View['byId']; today: number; path: string }) {
   const [shown, setShown] = useState<Shown | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  /** books on the shelf that show their cover, or are turning back */
+  const [turned, setTurned] = useState<{ el: HTMLElement; b: Item; touch: boolean }[]>([])
 
   useEffect(() => {
     let el: HTMLElement | null = null
@@ -39,6 +43,7 @@ export function Tip({ byId, today, path }: { byId: View['byId']; today: number; 
     let timer: ReturnType<typeof setTimeout>
     let open = false
     let last = 0
+    let touch = false
     /* the browser would show its own box as well */
     const take = () => {
       if (!el?.title) return
@@ -54,8 +59,12 @@ export function Tip({ byId, today, path }: { byId: View['byId']; today: number; 
     const show = () => {
       const b = byId.get(Number(el?.dataset.book))
       if (!el?.isConnected || (!b && !title)) return
+      /* the shelf is still arriving: not from a place it only passes */
+      if (onShelf(el) && el.getAnimations().some((a) => a instanceof CSSAnimation && a.playState === 'running')) return void (timer = setTimeout(show, 100))
       open = true
       setShown({ el, b, text: title })
+      const now = el
+      if (b && onShelf(now)) setTurned((all) => (all.some((x) => x.el === now) ? all : [...all, { el: now, b, touch }]))
     }
     const leave = () => {
       if (el && title && !el.title) el.title = title
@@ -73,15 +82,25 @@ export function Tip({ byId, today, path }: { byId: View['byId']; today: number; 
       done = false
       take()
       /* from one book to the next there is no wait */
-      timer = setTimeout(show, Date.now() - last < 250 ? 0 : wait)
+      const img = byId.get(Number(el.dataset.book))?.look.img
+      if (img && onShelf(el)) new Image().src = img
+      /* passing over a whole shelf does not turn every book */
+      timer = setTimeout(show, onShelf(el) ? Math.min(wait, 140) : Date.now() - last < 250 ? 0 : wait)
     }
-    const over = (e: PointerEvent) => e.pointerType !== 'touch' && enter(e.target, 300)
+    const over = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
+      touch = false
+      enter(e.target, 300)
+    }
     const focus = (e: FocusEvent) => (e.target as Element).matches(':focus-visible') && enter(e.target, 0)
-    const blur = (e: FocusEvent) => el?.contains(e.target as Node) && leave()
+    /* a finger that lifts leaves the page and takes the focus along, before its click arrives */
+    const out = (e: PointerEvent) => e.pointerType !== 'touch' && leave()
+    const blur = (e: FocusEvent) => !touch && el?.contains(e.target as Node) && leave()
     /* again when the page stands still, unless it was put away */
     const scroll = () => {
-      const again = open || (el && !done)
+      const again = !touch && (open || (el && !done))
       hide()
+      setTurned([])
       last = 0
       if (again) timer = setTimeout(show, 300)
     }
@@ -90,38 +109,76 @@ export function Tip({ byId, today, path }: { byId: View['byId']; today: number; 
       done = true
       hide()
     }
+    /* pressed on the book that shows its cover: it stays, and opens from there */
+    const down = (e: PointerEvent) => {
+      touch = e.pointerType === 'touch'
+      const at = e.target as Element
+      if (!(open && onShelf(el) && (el!.contains(at) || at.closest('[data-turned]')))) away()
+    }
+    const click = (e: MouseEvent) => {
+      const at = e.target as Element
+      const book = at.closest<HTMLElement>('[data-spine]')
+      if (at.closest('[data-turned]') || (book && book === el && open)) return
+      /* a finger cannot rest on a book: the first press shows its cover, the next one opens it. Without a finger (a screen reader) detail is 0 */
+      if (!touch || !book || !e.detail) return away()
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      leave()
+      el = book
+      done = false
+      show()
+    }
+    /* it is being opened (see app.tsx), which goes on from where it was */
+    const opened = (e: MouseEvent) => {
+      if (!e.defaultPrevented || !onShelf((e.target as Element).closest('[data-spine]'))) return
+      away()
+      setTurned([])
+    }
+    const resize = () => {
+      away()
+      setTurned([])
+    }
     const key = (e: KeyboardEvent) => e.key === 'Escape' && away()
     document.addEventListener('pointerover', over)
     /* a title that came back under the mouse */
     document.addEventListener('pointermove', over)
-    document.documentElement.addEventListener('pointerleave', leave)
+    document.documentElement.addEventListener('pointerleave', out)
     document.addEventListener('focusin', focus)
     document.addEventListener('focusout', blur)
-    document.addEventListener('pointerdown', away)
-    document.addEventListener('click', away, true)
+    document.addEventListener('pointerdown', down)
+    document.addEventListener('click', click, true)
+    document.addEventListener('click', opened)
     document.addEventListener('keydown', key)
     addEventListener('scroll', scroll, true)
+    addEventListener('resize', resize)
     return () => {
       leave()
       document.removeEventListener('pointerover', over)
       document.removeEventListener('pointermove', over)
-      document.documentElement.removeEventListener('pointerleave', leave)
+      document.documentElement.removeEventListener('pointerleave', out)
       document.removeEventListener('focusin', focus)
       document.removeEventListener('focusout', blur)
-      document.removeEventListener('pointerdown', away)
-      document.removeEventListener('click', away, true)
+      document.removeEventListener('pointerdown', down)
+      document.removeEventListener('click', click, true)
+      document.removeEventListener('click', opened)
       document.removeEventListener('keydown', key)
       removeEventListener('scroll', scroll, true)
+      removeEventListener('resize', resize)
     }
   }, [byId])
-  useEffect(() => setShown(null), [path])
+  useEffect(() => {
+    setShown(null)
+    setTurned([])
+  }, [path])
 
   useLayoutEffect(() => {
     const s = box.current
     if (!s || !shown) return
     /* above an open window too; older Safari has no popovers and shows it behind */
     s.showPopover?.()
-    const at = beside(shown.el.getBoundingClientRect(), { w: s.offsetWidth, h: s.offsetHeight }, { w: document.documentElement.clientWidth }, shown.b ? 18 : 10)
+    const screen = { w: document.documentElement.clientWidth }
+    const el = shown.el.getBoundingClientRect()
+    const at = beside(onShelf(shown.el) ? facing(el, screen) : el, { w: s.offsetWidth, h: s.offsetHeight }, screen, shown.b ? 18 : 10)
     s.style.left = `${at.left}px`
     s.style.top = `${at.top}px`
     s.style.setProperty('--tail', `${at.tail}px`)
@@ -129,8 +186,7 @@ export function Tip({ byId, today, path }: { byId: View['byId']; today: number; 
     return () => s.hidePopover?.()
   }, [shown])
 
-  if (!shown) return null
-  return (
+  const card = shown && (
     <div
       ref={box}
       popover="manual"
@@ -144,5 +200,13 @@ export function Tip({ byId, today, path }: { byId: View['byId']; today: number; 
     >
       {shown.b ? <About b={shown.b} today={today} /> : shown.text}
     </div>
+  )
+  return (
+    <>
+      {turned.map((x) => (
+        <Turned key={x.b.id} {...x} on={shown?.el === x.el} onDone={() => setTurned((all) => all.filter((y) => y !== x))} />
+      ))}
+      {card}
+    </>
   )
 }

@@ -7,7 +7,7 @@ import { FACES, first } from '#/lib/art.ts'
 import { day, iso, short } from '#/lib/dates.ts'
 import type * as I from '#/lib/inputs.ts'
 import { ext, MAX_BYTES, MAX_COVER, TYPES } from '#/lib/inputs.ts'
-import { bare } from '#/lib/scan.ts'
+import { bare, sameHand, writers } from '#/lib/scan.ts'
 import type { FileKind, Want } from '#/lib/types.ts'
 import { type Change, change, inSeconds, Oops } from './change.ts'
 import { env } from './env.ts'
@@ -57,8 +57,8 @@ export const addBook = (userId: string, b: In<typeof I.bookIn>) => change(userId
     return 'Saved'
   }
   /* the title may be here already, only as an ebook or audiobook */
-  const [file] = await c.tx.select().from(s.book).where(and(eq(s.book.paper, false), sql`lower(${s.book.title}) = lower(${row.title})`, sql`lower(${s.book.author}) = lower(${row.author})`)).limit(1)
-  if (file) await c.set('book', file.id, { ...row, ...(!row.series && { series: file.series, part: file.part }), genre: file.genre, pages: b.pages ?? file.pages, paper: true, about: file.about || b.about })
+  const file = (await c.tx.select().from(s.book).where(and(eq(s.book.paper, false), sql`lower(${s.book.title}) = lower(${row.title})`))).find((x) => sameHand(x.author, row.author))
+  if (file) await c.set('book', file.id, { ...row, ...(!row.series && { series: file.series, part: file.part }), author: writers(file.author).length > writers(row.author).length ? file.author : row.author, genre: file.genre, pages: b.pages ?? file.pages, paper: true, about: file.about || b.about })
   else await c.add('book', { ...row, about: b.about })
   return `${b.title} is on the shelf`
 })

@@ -22,7 +22,7 @@ export const Back = ({ b }: { b: Item }) => (
 const OUT = 'cubic-bezier(.22,.8,.3,1)'
 const BOTH = 'cubic-bezier(.6,0,.25,1)'
 
-export type Pull = { b: Item; /** its back on the shelf, its cover, or whatever was pressed */ from: HTMLElement; read?: boolean }
+export type Pull = { b: Item; /** its back on the shelf, its cover, or whatever was pressed */ from: HTMLElement; read?: boolean; /** where its cover is, when it has turned on the shelf already */ box?: DOMRect }
 
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -32,7 +32,9 @@ export function pulledBy(link: HTMLAnchorElement) {
   if (!id || still() || link.pathname === location.pathname || link.matches('[data-close]')) return null
   const own = link.querySelector<HTMLElement>('.cover')
   if (!read) {
-    return { id: +id, from: own ?? link, read: false }
+    const box = link.matches('[data-spine]') ? document.querySelector(`[data-turned="${id}"] .cover`)?.getBoundingClientRect() : undefined
+    /* while it still turns it starts from its back again */
+    return { id: +id, from: own ?? link, read: false, box: box && box.width > box.height * 0.62 ? box : undefined }
   }
   /* from one part to the next, or from listening to reading, the book is open already */
   if (/\/(read|listen)$/.test(location.pathname)) return null
@@ -42,16 +44,16 @@ export function pulledBy(link: HTMLAnchorElement) {
 }
 
 /** A book that opens: from the shelf it first turns to its cover, from a word or a button it grows. Then its page becomes the next screen. A click skips ahead. */
-export function Pulled({ b, from, read, onDone }: Pull & { onDone: () => void }) {
+export function Pulled({ b, from, read, box: turned, onDone }: Pull & { onDone: () => void }) {
   const navigate = useNavigate()
   const stage = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLDivElement>(null)
   const book = useRef<HTMLDivElement>(null)
   const skip = useRef(() => {})
   const [at] = useState(() => {
-    const box = from.getBoundingClientRect()
+    const box = turned ?? from.getBoundingClientRect()
     const w = Math.min(300, innerWidth * 0.42, innerHeight * 0.48)
-    const spine = from.matches('[data-spine]')
+    const spine = !turned && from.matches('[data-spine]')
     const s = Math.max(0.06, box.height / (w * 1.5))
     const mid = box.top + box.height / 2
     return {
@@ -95,7 +97,7 @@ export function Pulled({ b, from, read, onDone }: Pull & { onDone: () => void })
         leaf.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(0)', offset: 0.5 + i * 0.06, easing: BOTH }, { transform: `rotateY(${i - 180}deg)`, offset: 0.88 + i * 0.06 }, { transform: `rotateY(${i - 180}deg)` }], time),
       ),
     ]
-    if (from.matches('[data-spine], .cover')) from.style.opacity = '0'
+    if (from.matches('[data-spine], .cover')) from.style.visibility = 'hidden'
     skip.current = () => {
       hurry = true
       moves.forEach((m) => m.finish())
@@ -108,7 +110,7 @@ export function Pulled({ b, from, read, onDone }: Pull & { onDone: () => void })
         /* the next screen loads behind the book, and arrives when the book gives way */
         document.documentElement.dataset.hold = ''
         await Promise.all([navigate({ to: read ? '/books/$id/read' : '/books/$id', params: { id: String(b.id) }, replace, viewTransition: false }), ...moves.map((m) => m.finished)])
-        from.style.opacity = ''
+        from.style.visibility = ''
         /* an ebook that is nearly there: the open book waits for it, and after a second its own screen says how far it is */
         for (let i = 0; i < 10 && !hurry && !gone && document.querySelector('[data-opening]'); i++) await new Promise((r) => setTimeout(r, 100))
         if (gone) return
@@ -124,7 +126,7 @@ export function Pulled({ b, from, read, onDone }: Pull & { onDone: () => void })
       gone = true
       show()
       moves.forEach((m) => m.cancel())
-      from.style.opacity = ''
+      from.style.visibility = ''
     }
   }, [])
 

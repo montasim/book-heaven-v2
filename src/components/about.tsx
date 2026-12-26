@@ -1,15 +1,17 @@
-import { type CSSProperties, type FormEvent, type ReactNode, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { type CSSProperties, type FormEvent, Fragment, type ReactNode, useState } from 'react'
 import type { Item } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
 import { Bar, Cover, Page, Pill, Sheet, TALL, cx } from './ui.tsx'
 
 /* three books, held like a hand of cards */
 const FAN = [[''], ['-rotate-7 -translate-x-[22%]', 'rotate-7 translate-x-[22%]'], ['-rotate-10 -translate-x-[38%]', 'rotate-10 translate-x-[38%]', '-translate-y-[4%]']]
+const siteOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname.replace(/^www\./, '').replace(/^.*\.wikipedia\.org$/, 'Wikipedia') : 'Source')
 const tall = (name: string) => TALL.test(name) && 'leading-[1.25]!'
 
 type Props = {
   name: string
-  /** what is written about it, and the Wikipedia page it comes from */
+  /** what is written about it, and the page it comes from */
   about: { bio: string; source: string } | null
   save: (bio: string) => Promise<{ toast: string; undo: string | null }>
   /** the last one lies on top */
@@ -54,7 +56,7 @@ export function AboutPage({ name, about, save, fan, count, word, line, children 
                   <>
                     {' '}
                     <a href={about.source} target="_blank" rel="noreferrer" className="whitespace-nowrap text-acc hover:underline">
-                      Wikipedia
+                      {siteOf(about.source)}
                     </a>
                   </>
                 )}
@@ -92,5 +94,14 @@ function Edit({ name, bio, save, onClose }: Pick<Props, 'name' | 'save'> & { bio
   )
 }
 
-/** An author's name that leads to their page. */
-export const LINK = 'underline decoration-edge decoration-[1.5px] underline-offset-[5px] transition-colors hover:text-ink'
+/** Names of authors, each leading to their own page. */
+export const Writers = ({ names }: { names: string[] }) =>
+  names.map((name, i) => (
+    <Fragment key={name}>
+      {i > 0 && ', '}
+      <Link to="/authors/$name" params={{ name }} className={LINK}>
+        {name}
+      </Link>
+    </Fragment>
+  ))
+const LINK = 'underline decoration-edge decoration-[1.5px] underline-offset-[5px] transition-colors hover:text-ink'

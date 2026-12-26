@@ -20,6 +20,9 @@ test('parts come in order, and a name counts however it is written', () => {
   expect(allSeries(list)).toEqual([{ name: 'Dune', n: 4 }, { name: 'Other', n: 1 }])
   expect(byAuthor(list, 'Frank Herbert')).toHaveLength(5)
   expect(byAuthor(list, 'Unknown author')).toEqual([])
+  const both = b(7, '', null, 'Kevin Anderson, Frank Herbert')
+  expect(byAuthor([...list, both], 'Frank Herbert')).toContain(both)
+  expect(byAuthor([...list, both], 'Kevin Anderson')).toEqual([both])
 })
 
 test('a page about someone else is not used', () => {

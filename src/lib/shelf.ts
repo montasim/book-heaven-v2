@@ -1,6 +1,6 @@
 import { monthStart, parts, ymd } from './dates.ts'
 import { type Day, type FileKind, GENRES, type Genre } from './types.ts'
-import { bare } from './scan.ts'
+import { bare, writers } from './scan.ts'
 import { allSeries, inOrder, sameSeries } from './series.ts'
 import { type Format, type Item, type View, formatsOf } from './view.ts'
 
@@ -10,7 +10,7 @@ export const SHOWS = ['all', 'lent', 'unread', 'here'] as const
 export type Show = (typeof SHOWS)[number]
 export type Sort = 'genre' | 'author' | 'new' | 'price'
 
-const last = (b: Item) => b.author.split(' ').pop()!
+const last = (b: Item) => (writers(b.author)[0] ?? b.author).split(' ').pop()!
 const price = (b: Item) => b.own?.price ?? 0
 const order: Record<Exclude<Sort, 'new'>, (a: Item, b: Item) => number> = {
   genre: (a, b) => GENRES.indexOf(a.genre) - GENRES.indexOf(b.genre) || a.id - b.id,

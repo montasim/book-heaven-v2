@@ -15,6 +15,7 @@ test('details of an EPUB', () => {
   })
   expect(epubInfo(epub('<title>গীতাঞ্জলি</title><language>bn</language>', 'গ'.repeat(3600)))).toEqual({ title: 'গীতাঞ্জলি', author: '', lang: 'বাংলা', pages: 2 })
   expect(epubInfo(epub(''))).toEqual({ title: '', author: '', lang: undefined, pages: undefined })
+  expect(epubInfo(epub('<dc:creator opf:role="aut">Pratchett, Terry</dc:creator><dc:creator>Neil Gaiman</dc:creator><dc:creator opf:role="trl">Jo Kay</dc:creator><dc:creator id="c4">Al Lee</dc:creator><meta refines="#c4" property="role" scheme="marc:relators">trl</meta>')).author).toBe('Terry Pratchett and Neil Gaiman')
   expect(() => epubInfo(strToU8('just some text'))).toThrow()
 })
 
@@ -27,5 +28,6 @@ test('the same book', () => {
   expect(sameBook({ title: 'crime and punishment!', author: 'Dostoevsky, Fyodor' }, b)).toBe(true)
   expect(sameBook({ title: 'Crime and Punishment' }, b)).toBe(true)
   expect(sameBook({ title: 'Crime and Punishment', author: 'Someone Else' }, b)).toBe(false)
+  expect(sameBook({ title: 'Crime and Punishment', author: 'Someone Else, Fyodor Dostoevsky' }, b)).toBe(true)
   expect(sameBook({ title: '…' }, { title: '!' })).toBe(false)
 })

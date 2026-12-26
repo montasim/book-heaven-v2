@@ -19,9 +19,9 @@ export function Icon({ name, className = 'size-5' }: { name: IconName; className
 export const TALL = /[\u0900-\u0dff]/
 
 /** A cover: the real one when there is a picture, over a drawn one. The words show only when there is room for them (from 100px wide). */
-export function Cover({ look, title, author, main, className, style }: { look: Look; title?: string; author?: string; /** the one large cover of a screen */ main?: boolean; className?: string; style?: CSSProperties }) {
+export function Cover({ look, title, author, main, className, style, onClick }: { look: Look; title?: string; author?: string; /** the one large cover of a screen */ main?: boolean; className?: string; style?: CSSProperties; onClick?: () => void }) {
   return (
-    <span data-cover={main ? '' : undefined} className={cx('cover bg-[var(--c)]', className)} style={{ '--c': look.c, color: look.t, ...style } as CSSProperties}>
+    <span data-cover={main ? '' : undefined} onClick={onClick} className={cx('cover bg-[var(--c)]', className)} style={{ '--c': look.c, color: look.t, ...style } as CSSProperties}>
       <svg viewBox="0 -14 100 150" aria-hidden="true" className="absolute inset-0 size-full">
         <path transform={look.tr} d={look.m} fill={look.a} />
       </svg>

@@ -1,5 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate'
 import { ext } from './inputs.ts'
+import { together, turned, writers } from './scan.ts'
 import type { Chapter, LANGS } from './types.ts'
 
 /* What a file says about itself. Runs in the browser, before the file is saved. */
@@ -41,10 +42,13 @@ export function epubInfo(bytes: Uint8Array): Partial<Info> {
   const at = /<(?:\w+:)?rootfile\b[^>]*\bfull-path\s*=\s*(?:"([^"]*)"|'([^']*)')/.exec(read('META-INF/container.xml'))
   const opf = read(plain(at?.[1] ?? at?.[2]))
   const tag = (name: string) => plain(new RegExp(`<(?:\\w+:)?${name}\\b[^>]*>([\\s\\S]*?)</`).exec(opf)?.[1])
+  /* everyone who wrote it, not who drew or translated it */
+  const others = new Set([...opf.matchAll(/<(?:\w+:)?meta\b([^>]*)>\s*([a-z]{3})\s*<\//g)].filter(([, a, role]) => /\bproperty\s*=\s*["']role["']/.test(a) && role !== 'aut').map(([, a]) => /\brefines\s*=\s*["']#([^"']+)/.exec(a)?.[1]))
+  const names = [...opf.matchAll(/<(?:\w+:)?creator\b([^>]*)>([\s\S]*?)<\//g)].filter(([, a]) => !/\brole\s*=\s*["'](?!aut)/.test(a) && !others.has(/\bid\s*=\s*["']([^"']+)/.exec(a)?.[1] ?? '')).map(([, , x]) => plain(x)).filter(Boolean)
   const lang = tag('language').toLowerCase().split(/[-_]/)[0]
   return {
     title: tag('title'),
-    author: tag('creator'),
+    author: names.length > 1 ? together(names.map(turned)) : names[0] || tag('creator'),
     lang: LANG[lang] ?? (lang && lang !== 'und' ? 'Other' : undefined),
     pages: Math.round(text / 1800 / (WIDTH[lang] ?? 1)) || undefined,
   }
@@ -110,7 +114,7 @@ const surname = (s: string) => letters(s.split(',')[0].trim().split(/\s+/).pop()
 
 /** Is this the same book? Case and punctuation do not matter; authors count only when both are known. */
 export function sameBook(a: { title: string; author?: string }, b: { title: string; author?: string }) {
-  const known = (x?: string) => (x && x !== 'Unknown author' ? surname(x) : '')
+  const known = (x?: string) => writers(x ?? '').map(surname)
   const [p, q] = [known(a.author), known(b.author)]
-  return !!letters(a.title) && letters(a.title) === letters(b.title) && (!p || !q || p === q)
+  return !!letters(a.title) && letters(a.title) === letters(b.title) && (!p.length || !q.length || p.some((x) => q.includes(x)))
 }
