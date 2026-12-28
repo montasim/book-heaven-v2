@@ -119,7 +119,7 @@ export default function PdfReader({ r }: { r: Reader }) {
   const seek = (p: number) => r.go(pages > 1 ? (Math.min(pages, Math.max(1, p)) - 1) / (pages - 1) : 0)
   const last = left + per > pages
   return (
-    <Frame r={r} flat={zoom > 1} turn={{ page, pages, first: left <= 1, last, prev: () => seek(left - per), next: () => seek(left + 2 * per > pages ? pages : left + per), seek }}>
+    <Frame r={r} flat={zoom > 1} turn={{ page, pages, spot: String(left), first: left <= 1, last, prev: () => seek(left - per), next: () => seek(left + 2 * per > pages ? pages : left + per), seek }}>
       {/* one row, by number: a page stays what it is when one or two are seen at once */}
       {spreads.flatMap((first) => Array.from({ length: per }, (_, k) => first + k).map((n) => n <= pages && <Leaf key={n} pdf={pdf} n={n} at={n - left} per={per} zoom={zoom} show={show} ahead={first !== left} broken={broken} rescue={rescue} again={again} />))}
     </Frame>

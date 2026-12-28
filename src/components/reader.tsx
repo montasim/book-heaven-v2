@@ -1,6 +1,7 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { type Leaf, ends, lift, pulled } from '#/lib/leaf.ts'
+import { pageIn } from '#/lib/places.ts'
 import { nextPart } from '#/lib/series.ts'
 import type { Item } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
@@ -30,7 +31,7 @@ export type Reader = {
   warm: boolean
   setWarm: (on: boolean) => void
 }
-type Turning = { page: number; pages: number; first: boolean; last: boolean; prev: () => void; next: () => void; seek: (page: number) => void }
+type Turning = { page: number; pages: number; /** the same as long as the same pages are open */ spot: string; first: boolean; last: boolean; prev: () => void; next: () => void; seek: (page: number) => void }
 
 const SIZES = [14, 16, 18, 20, 22, 24, 28, 32, 38, 44]
 const ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
@@ -72,21 +73,74 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
     leaf.current?.remove()
     leaf.current = null
   }
-  useEffect(() => down, [])
-  /** Turns the page, like paper. `still`: a held key goes too fast for that. */
-  const flip = (by: 1 | -1, still?: boolean) => {
-    if (!turn || (by > 0 ? turn.last : turn.first)) return
-    down()
-    const go = by > 0 ? turn.next : turn.prev
-    if (!swipe || still || matchMedia('(prefers-reduced-motion: reduce)').matches) return go()
+  /** the page asked for with the slider or by number, until it is open */
+  const [asked, ask] = useState<number | null>(null)
+  /* what is true now, for a sheet that lands later */
+  const live = useRef({ turn, asked })
+  useLayoutEffect(() => void (live.current = { turn, asked }))
+  const plain = () => !swipe || matchMedia('(prefers-reduced-motion: reduce)').matches
+  /** Turns a sheet over to the pages that `go` opens, like paper. */
+  const sheet = (by: 1 | -1, go: () => void, quick?: boolean) => {
     const two = matchMedia(TWO).matches
     const [from, to] = ends(two, by)
     const rise = lift(host.current!, strip.current!, by, two)
+    const { spot } = live.current.turn!
     flushSync(go)
+    /* another number, but the same pages */
+    if (live.current.turn?.spot === spot) return chase()
     leaf.current = rise(0)
     leaf.current.clear()
     leaf.current.set(from)
-    leaf.current.run(to, two ? 760 : 560, down)
+    leaf.current.run(to, (two ? 760 : 560) * (quick ? 0.6 : 1), chase)
+  }
+  /** Goes on to the page that is asked for: one sheet for all the pages the slider passed meanwhile. */
+  const chase = () => {
+    down()
+    const { turn, asked } = live.current
+    if (asked == null) return
+    /* the file is being opened anew */
+    if (!turn) return ask(null)
+    if (asked === turn.page) return ask(null)
+    const go = () => {
+      turn.seek(asked)
+      ask(null)
+    }
+    if (plain()) go()
+    else sheet(asked > turn.page ? 1 : -1, go, true)
+  }
+  const seek = (page: number) => {
+    flushSync(() => ask(page))
+    if (!leaf.current) chase()
+  }
+  /** Ends the turn that is going on, at once. */
+  const settle = () => {
+    down()
+    const { turn, asked } = live.current
+    if (asked != null)
+      flushSync(() => {
+        turn?.seek(asked)
+        ask(null)
+      })
+    return live.current.turn
+  }
+  /* leaving while a sheet still turns: the page asked for is the place to keep, and it must be known before that is saved */
+  useLayoutEffect(() => {
+    const hide = () => document.hidden && settle()
+    document.addEventListener('visibilitychange', hide, true)
+    return () => {
+      document.removeEventListener('visibilitychange', hide, true)
+      down()
+      const { turn, asked } = live.current
+      if (asked != null) turn?.seek(asked)
+    }
+  }, [])
+  /** Turns to the next page or back. `still`: a held key goes too fast for that. */
+  const flip = (by: 1 | -1, still?: boolean) => {
+    const turn = settle()
+    if (!turn || (by > 0 ? turn.last : turn.first)) return
+    const go = by > 0 ? turn.next : turn.prev
+    if (still || plain()) go()
+    else sheet(by, go)
   }
   const prev = () => flip(-1)
   const next = () => flip(1)
@@ -137,8 +191,9 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
   const drop = () => {
     const d = drag.current
     drag.current = null
-    if (d?.by) leaf.current?.run(ends(d.two, d.by)[0], 260, down)
+    if (d?.by) leaf.current?.run(ends(d.two, d.by)[0], 260, chase)
   }
+  const page = asked ?? turn?.page ?? 1
   const back = { icon: 'prev', label: 'Previous page', 'aria-disabled': !turn || turn.first, onClick: prev } as const
   const on = { icon: 'next', label: 'Next page', 'aria-disabled': !turn || turn.last, onClick: next } as const
   const sizes = ([-1, 1] as const).map((by) => (
@@ -214,7 +269,7 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
               if (Math.abs(x) < 1.5 * Math.abs(y) || getSelection()?.toString()) return void (drag.current = null)
               d.by = x < 0 ? 1 : -1
               d.from = x
-              down()
+              settle()
               if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
               leaf.current = lift(host.current!, strip.current!, d.by, d.two)(d.by)
             }
@@ -230,7 +285,7 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
             drag.current = null
             flushSync(d.by > 0 ? turn.next : turn.prev)
             leaf.current?.clear()
-            leaf.current?.run(ends(d.two, d.by)[1], 420, down)
+            leaf.current?.run(ends(d.two, d.by)[1], 420, chase)
           }}
           onTouchCancel={drop}
         >
@@ -253,15 +308,49 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
           disabled={!turn}
           min={1}
           max={turn?.pages ?? 1}
-          value={turn?.page ?? 1}
-          style={{ '--at': `${turn ? (100 * (turn.page - 1)) / Math.max(1, turn.pages - 1) : 0}%` } as React.CSSProperties}
-          onChange={(e) => turn?.seek(+e.target.value)}
+          value={page}
+          style={{ '--at': `${turn ? (100 * (page - 1)) / Math.max(1, turn.pages - 1) : 0}%` } as React.CSSProperties}
+          onChange={(e) => seek(+e.target.value)}
         />
-        <span className="whitespace-nowrap">{turn && `${turn.page} of ${turn.pages}`}</span>
+        {turn && <PageNumber page={page} pages={turn.pages} short={!!more} go={seek} />}
         {/* no taller than the words beside it, or the pages would be laid out again */}
         {more ? <NextPart next={more} kind="ebook" className="flex-none tab:-my-3" /> : <Turn {...on} className="text-ink tab:hidden" />}
       </div>
     </Page>
+  )
+}
+
+/** The number of the open page. Another one can be typed over it. */
+function PageNumber({ page, pages, short, go }: { page: number; pages: number; /** little room on phones */ short: boolean; go: (page: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null)
+  return (
+    <label className="flex flex-none items-center gap-2 whitespace-nowrap">
+      <input
+        className="h-10 rounded-xl bg-card text-center text-ink shadow-[inset_0_0_0_1px_var(--line)] hover:shadow-[inset_0_0_0_1px_var(--acc)]"
+        style={{ width: `calc(${String(pages).length}ch + 20px)` }}
+        aria-label="Go to page"
+        title="Type a page number"
+        inputMode="numeric"
+        enterKeyHint="go"
+        autoComplete="off"
+        value={typed ?? page}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setTyped(e.target.value.replace(/[^\d০-৯]/g, '').slice(0, String(pages).length))}
+        onKeyDown={(e) => {
+          /* a letter typed here is no shortcut */
+          e.stopPropagation()
+          if (e.key === 'Escape') flushSync(() => setTyped(null))
+          if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+        }}
+        /* number keys of a phone may have no Enter: leaving it goes there too */
+        onBlur={() => {
+          const to = pageIn(typed ?? '', pages)
+          setTyped(null)
+          if (to && to !== page) go(to)
+        }}
+      />
+      <span className={cx(short && 'max-tab:hidden')}>of {pages}</span>
+    </label>
   )
 }
 
@@ -304,7 +393,7 @@ function useQuiet(on: boolean) {
       timer = setTimeout(() => sleep(!document.querySelector('#page button:focus-visible, #page a:focus-visible, #page input:focus-visible')), 2600)
     }
     wake()
-    const signs = ['pointermove', 'pointerdown', 'pointerup', 'keydown']
+    const signs = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'focusout']
     for (const x of signs) window.addEventListener(x, wake)
     return () => {
       clearTimeout(timer)

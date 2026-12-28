@@ -2,8 +2,9 @@ import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from
 import { beside, facing } from '#/lib/beside.ts'
 import type { IconName } from '#/lib/icons.ts'
 import { cash } from '#/lib/money.ts'
-import { type Item, KINDS, KIND_ICON, KIND_WORD, type View, backOn } from '#/lib/view.ts'
+import { type Item, KIND_ICON, KIND_WORD, type View, backOn } from '#/lib/view.ts'
 import { sized } from '#/lib/pic.ts'
+import { furthest, progress } from '#/lib/progress.ts'
 import { Turned } from './turned.tsx'
 import { Icon, cx } from './ui.tsx'
 
@@ -11,16 +12,18 @@ type Shown = { el: HTMLElement; b?: Item; text?: string }
 const onShelf = (el: Element | null | undefined) => !!el?.matches('[data-spine]')
 
 function About({ b, today, currency }: { b: Item; today: number; /** set where the price matters */ currency?: string }) {
+  const read = furthest(b)
   const facts: { icon: IconName; word: string; hot?: boolean }[] = [
     ...(b.loan ? [{ icon: 'cal' as const, word: b.with ? `With ${b.with.name}` : `Back ${backOn(b.loan, today)}`, hot: b.late }] : b.paper ? [{ icon: 'book' as const, word: b.copies > 1 ? `${b.copies} copies` : 'Paper' }] : []),
     ...(currency != null && b.own?.price != null ? [{ icon: 'spend' as const, word: cash(b.own.price, currency) }] : []),
-    ...KINDS.filter((k) => b[k]).map((k) => ({ icon: b[k]!.can ? KIND_ICON[k] : ('lock' as const), word: KIND_WORD[k] })),
+    /* an ebook is what most of them are: not worth a word. One that was started says how far instead */
+    ...(b.audio && !progress(b, 'audio') ? [{ icon: b.audio.can ? KIND_ICON.audio : ('lock' as const), word: KIND_WORD.audio }] : []),
   ]
   return (
     <>
       <b className="line-clamp-3 text-base leading-normal font-medium">{b.title}</b>
       <span className="line-clamp-2 text-sm leading-normal text-soft">{b.author}</span>
-      <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+      <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm empty:hidden">
         {facts.map((f) => (
           <span key={f.word} className={cx('flex items-center gap-2', f.hot && 'text-hot')}>
             <Icon name={f.icon} className={cx('size-4', !f.hot && 'text-acc')} />
@@ -28,6 +31,16 @@ function About({ b, today, currency }: { b: Item; today: number; /** set where t
           </span>
         ))}
       </span>
+      {read && (
+        <span className="mt-2 mb-1 block text-sm">
+          <span className="flex justify-between gap-4">
+            Progress <span className="font-medium text-acc tabular-nums">{read}%</span>
+          </span>
+          <span className="mt-2 block h-1 overflow-hidden rounded-full bg-bar">
+            <i className="block h-full rounded-full bg-acc" style={{ width: `${read}%` }} />
+          </span>
+        </span>
+      )}
     </>
   )
 }

@@ -24,7 +24,8 @@ function shoot(strip: HTMLElement, off: number): Shot {
       const c = canvas.getBoundingClientRect()
       const cut = canvas.parentElement!.getBoundingClientRect()
       const [a, z] = [Math.max(cut.left, left + x), Math.min(cut.right, left + x + w)]
-      if (z - a < 1 || !canvas.width) continue
+      /* less is only the edge of the page beside it */
+      if (z - a < 2 || !canvas.width) continue
       const fine = canvas.width / c.width
       const part = document.createElement('canvas')
       part.width = Math.round((z - a) * fine)
@@ -145,6 +146,8 @@ export function lift(host: HTMLElement, strip: HTMLElement, by: 1 | -1, two: boo
   /* a little wider: they lie over each other, or what is behind shines through where they meet */
   const over = 2
   const strips = (shot: Shot, back: boolean) => Array.from({ length: PARTS }, (_, i) => shot((back ? spine - (i + 1) * w : spine + i * w) - over / 2, w + over))
+  /** the new pages are on the back of a sheet that turns forward, and on the front of one that comes back */
+  const onSheet = (shot: Shot) => (by > 0 ? (two ? strips(shot, true) : null) : strips(shot, false))
   /** the pages before the sheet, and those after it */
   const before = (shot: Shot) => ({ lies: two ? shot(0, spine) : null, on: strips(shot, false) })
   const after = (shot: Shot) => ({ lies: shot(spine, width - spine), on: two ? strips(shot, true) : null })
@@ -218,7 +221,9 @@ export function lift(host: HTMLElement, strip: HTMLElement, by: 1 | -1, two: boo
       dimA.style.opacity = `${Math.max(0, 2 * p - 1) * 0.35}`
       dimB.style.opacity = `${(1 - p / Math.max(...ends(two, by))) * 0.4}`
     }
+    let late: MutationObserver | undefined
     const remove = () => {
+      late?.disconnect()
       cancelAnimationFrame(frame)
       stage.remove()
       /* phones give the memory back late when they are not told */
@@ -230,6 +235,16 @@ export function lift(host: HTMLElement, strip: HTMLElement, by: 1 | -1, two: boo
       clear() {
         const fresh = by > 0 ? b.lies : a.lies
         if (fresh?.dataset.empty === '') fresh.style.background = 'none'
+        /* the sheet itself cannot be looked through: it gets the new page as soon as that is drawn */
+        const blank = by > 0 ? b.on : a.on
+        if (!blank?.every((x) => x.dataset.empty === '')) return
+        late = new MutationObserver(() => {
+          const drawn = onSheet(shoot(strip, 0))!
+          if (drawn.every((x) => x.dataset.empty === '')) return
+          late!.disconnect()
+          drawn.forEach((x, i) => blank[i].prepend(...x.childNodes))
+        })
+        late.observe(strip, { childList: true, subtree: true })
       },
       remove,
       run(to, ms, done) {

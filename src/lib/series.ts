@@ -3,7 +3,8 @@ import type { Book, FileKind } from './types.ts'
 
 /* Books that belong together, and books by the same person. Names count as the same however they are written. */
 
-const latin = (s: string) => s.replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x9e6))
+/** Bangla digits as English ones. */
+export const latin = (s: string) => s.replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x9e6))
 /** The number of a part as someone types it, also in Bangla. */
 export const partIn = (s: string) => {
   const n = parseFloat(latin(s))

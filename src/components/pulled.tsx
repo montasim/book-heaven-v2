@@ -1,8 +1,8 @@
 import { useNavigate } from '@tanstack/react-router'
 import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
-import { type Item, KINDS, KIND_ICON } from '#/lib/view.ts'
+import type { Item } from '#/lib/view.ts'
 import { Sheet } from './opening.tsx'
-import { Cover, Icon, TALL, cx } from './ui.tsx'
+import { Cover, TALL, cx } from './ui.tsx'
 
 /** The back of a book as it stands on the shelf. Set --c and the text colour with it. */
 export const SPINE =
@@ -14,7 +14,6 @@ export const Back = ({ b }: { b: Item }) => (
     <span className="absolute top-1/2 left-1/2 flex w-[100cqh] -translate-1/2 rotate-90 items-center gap-[.5em] pr-[.5em] pl-[calc(11cqh+.7em)]">
       <span className={cx('line-clamp-2 min-w-0 flex-1 text-[1em] font-medium wrap-anywhere', TALL.test(b.title) ? 'leading-[1.45]' : 'leading-[1.2]')}>{b.title}</span>
       <span className="line-clamp-2 max-w-[max(32%,7em)] flex-none text-[.8em] leading-[1.3] wrap-anywhere">{b.author}</span>
-      {!b.paper && <Icon name={KIND_ICON[KINDS.find((k) => b[k]) ?? 'ebook']} className="size-[1.2em] flex-none -rotate-90" />}
     </span>
   </span>
 )

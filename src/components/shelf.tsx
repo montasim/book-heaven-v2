@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { type CSSProperties, useRef } from 'react'
 import { first } from '#/lib/art.ts'
+import { furthest } from '#/lib/progress.ts'
 import { type chosen, shelves } from '#/lib/shelf.ts'
 import { type Item, backOn, describe, left } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
@@ -13,7 +14,10 @@ import { Cover, Face, Icon, PillLink, cx } from './ui.tsx'
 const rise = (i: number): CSSProperties => ({ animationDelay: `${Math.min(i, 24) * 22}ms` })
 type Choice = ReturnType<typeof chosen>
 type Priced = { today: number; /** set where the price matters: it is part of the name */ money?: (c: number) => string }
-const named = (b: Item, { today, money }: Priced) => describe(b, today) + (money && b.own?.price != null ? `, ${money(b.own.price)}` : '')
+const named = (b: Item, { today, money }: Priced) => {
+  const done = furthest(b)
+  return describe(b, today) + (money && b.own?.price != null ? `, ${money(b.own.price)}` : '') + (done ? `, ${done}% done` : '')
+}
 const move = 'flex-none animate-[rise_.5s_var(--soften)_backwards] [--from:46px] transition-transform duration-[220ms] ease-out hover:-translate-y-2.5'
 
 /** Who would like to borrow it; only the owner knows. */

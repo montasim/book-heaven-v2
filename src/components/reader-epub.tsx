@@ -88,6 +88,7 @@ function Text({ r, epub }: { r: Reader; epub: Epub }) {
       turn={{
         page,
         pages,
+        spot: `${i}:${left}`,
         first: !i && !spread,
         last: i === sections.length - 1 && end,
         prev: () => go(spread ? atPage(left - per) : s.from - 1e-6),
