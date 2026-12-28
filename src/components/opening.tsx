@@ -48,7 +48,8 @@ export const Sheet = ({ className, style }: { className: string; style?: React.C
 
 /** The lines of a page that is not drawn yet. Only seen when it takes a moment. */
 export const Lines = () => (
-  <span aria-hidden="true" className="absolute inset-0 grid place-items-center animate-[arrive_.4s_.25s_both]">
+  /* not for fingers: one that came down on something that leaves is not heard of again */
+  <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center animate-[arrive_.4s_.25s_both]">
     <span className="h-[70%] w-[66%] animate-[twinkle_1.8s_ease-in-out_infinite] bg-[repeating-linear-gradient(var(--bar)_0_6px,transparent_6px_26px)] opacity-60 [mask-image:linear-gradient(#000,transparent)]" />
   </span>
 )

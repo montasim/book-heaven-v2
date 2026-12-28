@@ -146,7 +146,7 @@ export function Pulled({ b, from, read, box: turned, onDone }: Pull & { onDone: 
         {/* the last one lies on top: the cover, which opens first */}
         <div className="absolute inset-0 [transform-style:preserve-3d]">
           <div data-leaf className="absolute inset-0 z-3 origin-left [transform-style:preserve-3d]">
-            <Cover look={b.look} title={b.title} author={b.author} className="absolute! inset-0 shadow-none! [backface-visibility:hidden]" />
+            <Cover big look={b.look} title={b.title} author={b.author} className="absolute! inset-0 shadow-none! [backface-visibility:hidden]" />
             <span className="absolute inset-0 rounded-[8px_3px_3px_8px] bg-tint [backface-visibility:hidden] [transform:rotateY(180deg)]" />
           </div>
           <Leaf className="z-2" />

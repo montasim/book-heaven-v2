@@ -180,7 +180,7 @@ export function Door({ invite, book, want, to }: { invite?: Invitation; book?: n
         <div className="spread fold relative grid min-h-[min(600px,74vh)] w-full max-w-[980px] grid-rows-[auto_1fr] tab:grid-rows-none grid-cols-[minmax(0,1fr)] tab:grid-cols-[repeat(2,minmax(0,1fr))]">
           <div className="relative grid h-[210px] place-items-center overflow-hidden rounded-t-[14px] bg-[radial-gradient(circle_at_50%_42%,var(--dawn),transparent_72%)] tab:h-auto tab:rounded-[14px_0_0_14px]">
             {invite?.book ? (
-              <Cover look={dress(invite.book)} title={invite.book.title} author={invite.book.author} className="w-28 tab:w-[200px]" />
+              <Cover big look={dress(invite.book)} title={invite.book.title} author={invite.book.author} className="w-28 tab:w-[200px]" />
             ) : (
               <span aria-hidden="true" className="relative h-[210px] w-[200px] translate-x-[7px] tab:h-[300px] tab:w-[250px] tab:translate-x-0">
                 {fan.map((b, i) => (

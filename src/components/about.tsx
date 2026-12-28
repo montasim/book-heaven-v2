@@ -36,7 +36,7 @@ export function AboutPage({ name, about, photo, save, fan, count, word, line, ch
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 pt-6 pb-12 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] tab:gap-split" style={{ '--glow': fan[0].look.c } as CSSProperties}>
           <div className={cx('glow relative grid place-items-center pb-3', /* a tilted one reaches higher */ fan.length > 1 && 'pt-3')} aria-hidden="true">
             {fan.map((b, i) => (
-              <Cover key={b.id} look={b.look} title={b.title} author={b.author} className={`col-start-1 row-start-1 w-[132px] tab:w-[min(210px,56%)] ${FAN[fan.length - 1][i]} animate-[fan_.6s_.1s_var(--soften)_backwards]`} />
+              <Cover key={b.id} big look={b.look} title={b.title} author={b.author} className={`col-start-1 row-start-1 w-[132px] tab:w-[min(210px,56%)] ${FAN[fan.length - 1][i]} animate-[fan_.6s_.1s_var(--soften)_backwards]`} />
             ))}
           </div>
           <div className="relative grid min-w-0 gap-6">

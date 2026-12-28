@@ -15,7 +15,7 @@ export function One({ look, title, author, tall, below, children }: { look: Look
       <div className="glow relative grid place-items-center">
         <Cover main look={look} title={title} author={author} className={tall ? cx('w-[104px]', look.img ? 'tab:w-[min(260px,100%)]' : 'tab:w-[min(330px,100%)]') : 'w-[172px] tab:w-full'} style={{ boxShadow: '0 4px 10px rgb(var(--sh)/.16), 0 60px 80px -36px rgb(var(--sh)/calc(.55*var(--k)))' }} />
       </div>
-      <div className="enter relative grid min-w-0 [--at:120ms] grid-cols-[minmax(0,1fr)] gap-6 tab:justify-items-start">{children}</div>
+      <div className="enter relative grid min-w-0 [--at:120ms] grid-cols-[minmax(0,1fr)] gap-6 max-tab:flex max-tab:flex-col tab:justify-items-start">{children}</div>
       {below && <div className="enter relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-12 [--at:260ms] tab:col-span-2">{below}</div>}
     </div>
   )

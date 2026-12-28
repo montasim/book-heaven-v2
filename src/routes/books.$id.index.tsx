@@ -41,6 +41,7 @@ function Screen() {
   if (!b && leaving) return null
   if (!b) throw notFound()
   const by = writers(b.author)
+  const about = b.about && <About key={b.id} text={b.about} />
 
   const remove = async () => {
     setLeaving(true)
@@ -81,8 +82,13 @@ function Screen() {
           </p>
         </div>
         {b.with && <Held b={b} />}
-        {v.own ? <Owner key={`own-${b.id}`} b={b} leaving={leaving} onRemove={() => void remove()} /> : <Ways b={b} />}
-        {b.about && <About key={b.id} text={b.about} />}
+        {v.own ? (
+          <Owner key={`own-${b.id}`} b={b} leaving={leaving} onRemove={() => void remove()}>
+            {about}
+          </Owner>
+        ) : (
+          <Ways b={b}>{about}</Ways>
+        )}
         {v.own && <Facts b={b} />}
       </One>
     </Page>
@@ -268,9 +274,13 @@ const Way = ({ icon, off, name, say, hot, done, children }: { icon: IconName; of
 )
 const ways = 'grid w-full'
 const verb = (b: Item, kind: FileKind) => (b[kind]!.at ? 'Continue' : kind === 'ebook' ? 'Read' : 'Listen')
+/** The same on a button of its own, where it has to say more. */
+const verbs = (b: Item, kind: FileKind) => (b[kind]!.at ? { ebook: 'Continue reading', audio: 'Continue listening' } : { ebook: 'Read this book', audio: 'Listen to this book' })[kind]
+/* on phones the way into the book is one wide button under what the book is about, not a small one in its line. Until that place is reached it waits at the bottom of the window, above the small player */
+const WIDE = 'sticky! bottom-4 z-1 w-full in-[body:has([data-mini])]:bottom-24 tab:hidden'
 const place = { ebook: '/books/$id/read', audio: '/books/$id/listen' } as const
 
-function Owner({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: () => void }) {
+function Owner({ b, leaving, onRemove, children }: { b: Item; leaving: boolean; onRemove: () => void; children: ReactNode }) {
   const { v, run, open } = useApp()
   const id = String(b.id)
   const own = b.own!
@@ -278,7 +288,8 @@ function Owner({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: 
   /** one save at a time, and only the last click counts */
   const line = useRef({ want: own.mark, end: Promise.resolve() })
   /* only the first thing to do is loud */
-  const main = b.paper ? null : KINDS.find((kind) => b[kind])
+  const way = KINDS.find((kind) => b[kind])
+  const main = b.paper ? null : way
   return (
     <>
       <div className="relative z-2 flex w-full gap-2 max-[399px]:gap-1.5">
@@ -320,7 +331,7 @@ function Owner({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: 
                   ))}
                 </span>
                 <Pill icon={icon} label={`Who can open the ${word.toLowerCase()}`} onClick={() => open({ name: 'share', book: b.id, kind })} />
-                <PillLink look={kind === main ? 'go' : 'plain'} to={place[kind]} params={{ id }} className="tab:min-w-[104px]">
+                <PillLink look={kind === main ? 'go' : 'plain'} to={place[kind]} params={{ id }} className={cx('tab:min-w-[104px]', kind === way && 'max-tab:hidden')}>
                   {verb(b, kind)}
                 </PillLink>
               </Way>
@@ -337,6 +348,12 @@ function Owner({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: 
             </Link>
           ))}
         </div>
+      )}
+      {children}
+      {way && (
+        <PillLink look={main ? 'go' : 'plain'} icon={KIND_ICON[way]} to={place[way]} params={{ id }} className={WIDE}>
+          {verbs(b, way)}
+        </PillLink>
       )}
     </>
   )
@@ -398,12 +415,12 @@ function Tools({ b, leaving, onRemove }: { b: Item; leaving: boolean; onRemove: 
   )
 }
 
-function Ways({ b }: { b: Item }) {
+function Ways({ b, children }: { b: Item; children: ReactNode }) {
   const { lib, v, run, signIn } = useApp()
   const [busy, start] = useTransition()
   const [at, setAt] = useState('')
   const id = String(b.id)
-  const wide = 'max-[343px]:px-3! tab:min-w-[148px]'
+  const room = 'max-[343px]:px-3! tab:min-w-[148px]'
   const mine = v.member && !!b.loan && b.loan.who === lib.me!.id
   const late = mine && b.loan!.due! < lib.today
   const paperKind = b.loan ? 'wait' : 'book'
@@ -418,19 +435,21 @@ function Ways({ b }: { b: Item }) {
     loud = false
     return l
   }
+  const way = KINDS.find((kind) => b[kind])
+  let wide: ReactNode
   const asking = (kind: 'book' | 'wait' | FileKind, words: string) => {
     const old = (kind === 'wait' && myAsk(lib, b.id, 'book')) || myAsk(lib, b.id, kind)
-    return {
-      old,
-      button: (
-        <Pill look={old ? 'plain' : look()} className={cx(wide, kind === 'wait' && 'max-tab:px-4 max-tab:text-sm')} disabled={busy} busy={busy && at === kind} onClick={() => { setAt(kind); void (old ? cancel(old.id) : ask(kind)) }}>
-          {old ? 'Cancel' : words}
-        </Pill>
-      ),
-    }
+    const tone = old ? 'plain' : look()
+    const button = (className: string) => (
+      <Pill look={tone} className={className} disabled={busy} busy={busy && at === kind} onClick={() => { setAt(kind); void (old ? cancel(old.id) : ask(kind)) }}>
+        {old ? 'Cancel' : words}
+      </Pill>
+    )
+    if (kind === way && !old) wide = button(WIDE)
+    return { old, button: button(cx(room, kind === 'wait' && 'max-tab:px-4 max-tab:text-sm', kind === way && !old && 'max-tab:hidden')) }
   }
   const paper = b.paper && !mine && v.borrows ? asking(paperKind, b.loan ? 'Tell me when it’s back' : 'Ask to borrow') : null
-  return (
+  const rows = (
     <div className={ways}>
       {b.paper && (mine || v.borrows) && (
         <Way
@@ -441,7 +460,7 @@ function Ways({ b }: { b: Item }) {
           say={late ? `${days(lib.today - b.loan!.due!)} late` : mine ? `With you until ${short(b.loan!.due!)}` : paper?.old ? (paper.old.kind === 'wait' ? 'We’ll email you when it’s back' : 'Waiting for a yes') : b.loan ? `Back ${backOn(b.loan)}` : 'On the shelf'}
         >
           {paper?.button ?? (
-            <PillLink look={look()} to="/me" className={wide}>
+            <PillLink look={look()} to="/me" className={room}>
               My books
             </PillLink>
           )}
@@ -450,14 +469,22 @@ function Ways({ b }: { b: Item }) {
       {KINDS.map((kind) => {
         const f = b[kind]
         if (!f) return null
-        if (f.can)
+        if (f.can) {
+          const tone = look()
+          if (kind === way)
+            wide = (
+              <PillLink look={tone} icon={KIND_ICON[kind]} to={place[kind]} params={{ id }} className={WIDE}>
+                {verbs(b, kind)}
+              </PillLink>
+            )
           return (
             <Way key={kind} icon={KIND_ICON[kind]} off={false} name={KIND_WORD[kind]} done={progress(b, kind)} say={f.open ? 'Open to everyone' : 'Shared with you'}>
-              <PillLink look={look()} to={place[kind]} params={{ id }} className={wide}>
+              <PillLink look={tone} to={place[kind]} params={{ id }} className={cx(room, kind === way && 'max-tab:hidden')}>
                 {verb(b, kind)}
               </PillLink>
             </Way>
           )
+        }
         const { old, button } = asking(kind, kind === 'ebook' ? 'Ask to read' : 'Ask to listen')
         return (
           <Way key={kind} icon="lock" off name={KIND_WORD[kind]} say={old ? 'Waiting for a yes' : 'Private'}>
@@ -468,5 +495,12 @@ function Ways({ b }: { b: Item }) {
       {/* there to see, and last: nothing can be done with it */}
       {b.paper && !mine && !v.borrows && <Way icon="book" off name="Paper book" say="Not for borrowing" />}
     </div>
+  )
+  return (
+    <>
+      {rows}
+      {children}
+      {wide}
+    </>
   )
 }

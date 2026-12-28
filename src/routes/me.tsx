@@ -135,7 +135,7 @@ function Borrowed({ loan, b }: { loan: Loan; b: Item }) {
     <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 pt-6 pb-12 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] tab:gap-split">
       <div className="glow relative grid place-items-center" style={{ '--glow': b.look.c } as React.CSSProperties}>
         <Link to="/books/$id" params={{ id: String(b.id) }} aria-label={b.title} className="relative block w-[150px] tab:w-[min(270px,62vh,100%)]">
-          <Cover look={b.look} title={b.title} author={b.author} style={{ boxShadow: '0 4px 10px rgb(var(--sh)/.16), 0 60px 80px -36px rgb(var(--sh)/calc(.55*var(--k)))' }} />
+          <Cover big look={b.look} title={b.title} author={b.author} style={{ boxShadow: '0 4px 10px rgb(var(--sh)/.16), 0 60px 80px -36px rgb(var(--sh)/calc(.55*var(--k)))' }} />
         </Link>
       </div>
       <div className="relative grid gap-6 tab:justify-items-start">

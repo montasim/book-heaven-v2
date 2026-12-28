@@ -142,7 +142,7 @@ function Upload() {
         <div className="enter grid items-start gap-6 pt-6 pb-12 tab:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] tab:gap-split">
           <div className="grid justify-items-center gap-6 tab:sticky tab:top-[calc(var(--nav)+24px)]" style={{ '--glow': look.c } as React.CSSProperties}>
             <div className="glow relative grid place-items-center">
-              <Cover look={look} title={form.title || 'Title'} author={form.author} className={cx('w-[130px] shadow-[0_4px_10px_rgb(var(--sh)/.16),0_60px_80px_-36px_rgb(var(--sh)/calc(.55*var(--k)))] tab:w-[min(250px,34vh)]', sending && 'animate-[float_3.2s_ease-in-out_infinite]')} />
+              <Cover big look={look} title={form.title || 'Title'} author={form.author} className={cx('w-[130px] shadow-[0_4px_10px_rgb(var(--sh)/.16),0_60px_80px_-36px_rgb(var(--sh)/calc(.55*var(--k)))] tab:w-[min(250px,34vh)]', sending && 'animate-[float_3.2s_ease-in-out_infinite]')} />
               {free && !look.img && <Pill icon="shuffle" label="Change cover" className="absolute -right-5 bottom-[18px]" onClick={() => set({ skin: (form.skin ?? book!.id) + 1 })} />}
             </div>
             <div className="raise relative flex w-full max-w-[380px] items-center gap-3 rounded-[34px] p-2 pr-3">

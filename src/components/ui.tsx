@@ -2,6 +2,7 @@ import { Link, type LinkProps } from '@tanstack/react-router'
 import { type ComponentProps, type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { type Look, initials } from '#/lib/art.ts'
 import { type IconName, icons } from '#/lib/icons.ts'
+import { sized } from '#/lib/pic.ts'
 import { Scene, type SceneName } from './scene.tsx'
 
 /** Joins class names, skipping what is off. */
@@ -19,7 +20,7 @@ export function Icon({ name, className = 'size-5' }: { name: IconName; className
 export const TALL = /[\u0900-\u0dff]/
 
 /** A cover: the real one when there is a picture, over a drawn one. The words show only when there is room for them (from 100px wide). */
-export function Cover({ look, title, author, main, className, style, onClick }: { look: Look; title?: string; author?: string; /** the one large cover of a screen */ main?: boolean; className?: string; style?: CSSProperties; onClick?: () => void }) {
+export function Cover({ look, title, author, main, big = main, className, style, onClick }: { look: Look; title?: string; author?: string; /** the one large cover of a screen */ main?: boolean; /** wider than about 170px */ big?: boolean; className?: string; style?: CSSProperties; onClick?: () => void }) {
   return (
     <span data-cover={main ? '' : undefined} onClick={onClick} className={cx('cover bg-[var(--c)]', className)} style={{ '--c': look.c, color: look.t, ...style } as CSSProperties}>
       <svg viewBox="0 -14 100 150" aria-hidden="true" className="absolute inset-0 size-full">
@@ -28,9 +29,28 @@ export function Cover({ look, title, author, main, className, style, onClick }: 
       {title && <b className={cx('relative mr-[8cqw] ml-[13cqw] line-clamp-3 pt-[12cqw] font-semibold break-words @max-[100px]/cover:hidden', TALL.test(title) ? 'text-[max(10.4cqw,12px)] leading-[1.5]' : 'text-[max(11.4cqw,12px)] leading-[1.1] tracking-[-.03em] tab:text-[11.4cqw]')}>{title}</b>}
       {author && <small className="relative mt-[4cqw] mr-[8cqw] ml-[13cqw] block text-[max(6.8cqw,10.5px)] leading-tight break-words @max-[100px]/cover:hidden">{author}</small>}
       {/* one that does not load shows nothing, so the drawn cover stays */}
-      {look.img && <img src={look.img} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />}
+      {look.img && <Picture key={look.img} img={look.img} width={320} lazy={!main} />}
+      {/* over the small one, which is often here already from the page before */}
+      {look.img && big && <Picture key={`${look.img} big`} img={look.img} width={640} lazy={!main} />}
     </span>
   )
+}
+
+const Picture = ({ img, width, lazy }: { img: string; width: 320 | 640; lazy: boolean }) => (
+  <img ref={(el) => arrive(el, img)} src={sized(img, width)} alt="" loading={lazy ? 'lazy' : undefined} className="absolute inset-0 size-full object-cover transition-opacity duration-300" />
+)
+/** A picture that is still on its way comes in softly. When the small one cannot be made, the real one comes. */
+function arrive(el: HTMLImageElement | null, img: string) {
+  if (!el) return
+  const show = () => void (el.style.opacity = '')
+  const real = () => {
+    if (el.getAttribute('src') !== img) el.src = img
+  }
+  el.onload = show
+  el.onerror = real
+  if (el.complete && el.naturalWidth) return show()
+  el.style.opacity = '0'
+  if (el.complete) real()
 }
 
 /** A round face with the first letters of a name. Give the size and border in className. */

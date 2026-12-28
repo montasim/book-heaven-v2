@@ -53,7 +53,7 @@ export function Turned({ b, el, on, touch, onDone }: { b: Item; el: HTMLElement;
         <span className={`absolute inset-y-0 right-full origin-right [transform:rotateY(-90deg)] ${SPINE}`} style={{ width: box.width, fontSize: words, color: b.look.t }}>
           <Back b={b} />
         </span>
-        <Cover look={b.look} title={b.title} author={b.author} className={`absolute! inset-0 ${touch && on ? 'pointer-events-auto' : ''}`} onClick={() => el.click()} />
+        <Cover big look={b.look} title={b.title} author={b.author} className={`absolute! inset-0 ${touch && on ? 'pointer-events-auto' : ''}`} onClick={() => el.click()} />
       </div>
     </div>
   )

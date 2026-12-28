@@ -1,10 +1,10 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { isCut } from '#/lib/cut.ts'
 import { loadPdf } from '#/lib/pdf.ts'
 import { type Area, WHOLE_PAGE, around, inkOf, inside } from '#/lib/trim.ts'
 import { Lines, Opening } from './opening.tsx'
-import { Failed, Frame, type Reader } from './reader.tsx'
+import { Failed, Frame, type Reader, useCalm } from './reader.tsx'
 import { cx } from './ui.tsx'
 
 /* scanned pages, Asian letters and fonts that are not in the file need these; each is fetched only when a book asks for it */
@@ -32,6 +32,8 @@ export default function PdfReader({ r }: { r: Reader }) {
   const [done, setDone] = useState(0)
   const [two, setTwo] = useState(false)
   const [show, setShow] = useState(WHOLE_PAGE)
+  /** why a page next to the open one did not come: nothing to tell before someone turns to it */
+  const [broken, setBroken] = useState<unknown>(null)
   const opened = useRef(0)
   const { id, size } = r.item.ebook!
   const [whole, setWhole] = useState(size <= WHOLE)
@@ -82,36 +84,44 @@ export default function PdfReader({ r }: { r: Reader }) {
     setFailed(null)
     /* pdf.js never asks again for a part that did not come, so the file is opened anew */
     setPdf(null)
+    setBroken(null)
     setDone(0)
     setTries(tries + 1)
   }
   /** Opens a big file anew when that helps: the link ran out, or a page did not come because the file is damaged, which is only repaired when all of it is there. */
-  const rescue = (e?: unknown) => {
+  const rescue = (ahead: boolean, drawn: boolean, e?: unknown) => {
     const late = Date.now() - opened.current > LINK
-    if (whole || (!late && (!e || isCut(e)))) return false
-    if (!late) setWhole(true)
-    again()
+    if (whole || !(late || e || (broken && !ahead && !drawn))) return false
+    if (ahead) setBroken(e ?? 'late')
+    else {
+      if (!late && e && isCut(e)) return false
+      if (!late && !isCut(e ?? broken)) setWhole(true)
+      again()
+    }
     return true
   }
+  const { zoom } = r
+  const pages = pdf?.numPages ?? 1
+  const page = 1 + Math.round(r.at * (pages - 1))
+  /* larger than the screen: one page, to move around on */
+  const per = two && zoom === 1 ? 2 : 1
+  const left = page - ((page - 1) % per)
+  const calm = useCalm(pdf && zoom === 1 ? left : null)
   if (failed || !pdf)
     return (
       <Frame r={r} flat>
         {failed ? <Failed cut={failed.cut} again={again} /> : <Opening item={r.item} done={done} />}
       </Frame>
     )
-  const pages = pdf.numPages
-  const page = 1 + Math.round(r.at * (pages - 1))
-  /* larger than the screen: one page, to move around on */
-  const { zoom } = r
-  const per = two && zoom === 1 ? 2 : 1
-  const left = page - ((page - 1) % per)
+  /* the open pages, with those before and after them ready to slide in */
+  const near = zoom === 1 && calm != null ? [calm - per, calm, calm + per] : []
+  const spreads = [...new Set([left, ...near])].filter((n) => (n - 1) % per === 0 && n >= 1 && n <= pages).sort((a, b) => a - b)
   const seek = (p: number) => r.go(pages > 1 ? (Math.min(pages, Math.max(1, p)) - 1) / (pages - 1) : 0)
   const last = left + per > pages
   return (
     <Frame r={r} flat={zoom > 1} turn={{ page, pages, first: left <= 1, last, prev: () => seek(left - per), next: () => seek(left + 2 * per > pages ? pages : left + per), seek }}>
-      <div className={cx('absolute inset-0 grid overflow-clip rounded-[inherit]', per === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
-        {Array.from({ length: per }, (_, k) => left + k).map((n) => n <= pages && <Leaf key={n} pdf={pdf} n={n} zoom={zoom} show={show} rescue={rescue} again={again} />)}
-      </div>
+      {/* one row, by number: a page stays what it is when one or two are seen at once */}
+      {spreads.flatMap((first) => Array.from({ length: per }, (_, k) => first + k).map((n) => n <= pages && <Leaf key={n} pdf={pdf} n={n} at={n - left} per={per} zoom={zoom} show={show} ahead={first !== left} broken={broken} rescue={rescue} again={again} />))}
     </Frame>
   )
 }
@@ -159,13 +169,23 @@ function inkOn(from: HTMLCanvasElement) {
 /** Phones have little room for pictures, and give it back late when not told. */
 const empty = (c?: HTMLCanvasElement) => c && (c.width = c.height = 0)
 
-function Leaf({ pdf, n, zoom, show, rescue, again }: { pdf: PDFDocumentProxy; n: number; zoom: number; show: Area; rescue: (e?: unknown) => boolean; again: () => void }) {
+function Leaf({ pdf, n, at, per, zoom, show, ahead, broken, rescue, again }: { pdf: PDFDocumentProxy; n: number; /** its place, in pages from the first open one */ at: number; per: number; zoom: number; show: Area; /** next to the open pages, not seen yet */ ahead: boolean; broken: unknown; rescue: (ahead: boolean, drawn: boolean, e?: unknown) => boolean; again: () => void }) {
   const area = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   /* stays until the next size is drawn */
   const shown = useRef<HTMLCanvasElement>(undefined)
   useEffect(() => () => void empty(shown.current), [])
   const [state, setState] = useState<'wait' | 'done' | { cut: boolean }>('wait')
+  /* a page being drawn may become the open one, or stop being it */
+  const now = useRef({ ahead, rescue })
+  useLayoutEffect(() => void (now.current = { ahead, rescue }))
+  const lost = useRef(false)
+  const help = (e?: unknown) => {
+    if (e && now.current.ahead) lost.current = true
+    return now.current.rescue(now.current.ahead, !!shown.current, e)
+  }
+  /* turned to, but it did not come while nobody saw it */
+  const missed = !!broken && !ahead && state !== 'done'
   useEffect(() => {
     const el = area.current!
     let task: RenderTask | undefined
@@ -173,7 +193,10 @@ function Leaf({ pdf, n, zoom, show, rescue, again }: { pdf: PDFDocumentProxy; n:
     let [w, h] = [0, 0]
     const draw = async (part = show) => {
       /* before asking: when a part was refused, pdf.js lets the other pages in it wait forever */
-      if (rescue()) return
+      /* without a connection the book cannot be opened anew: the pages that are here stay */
+      if (missed && isCut(broken) && !navigator.onLine) {
+        if (lost.current) return setState({ cut: true })
+      } else if (help()) return
       const mine = ++turn
       task?.cancel()
       const canvas = document.createElement('canvas')
@@ -212,7 +235,7 @@ function Leaf({ pdf, n, zoom, show, rescue, again }: { pdf: PDFDocumentProxy; n:
         setState('done')
       } catch (e) {
         empty(canvas)
-        if (mine === turn && !rescue(e)) setState({ cut: isCut(e) })
+        if (mine === turn && !help(e)) setState({ cut: isCut(e) })
       }
     }
     const seen = new ResizeObserver(() => {
@@ -227,9 +250,9 @@ function Leaf({ pdf, n, zoom, show, rescue, again }: { pdf: PDFDocumentProxy; n:
       turn++
       task?.cancel()
     }
-  }, [pdf, n, zoom, show])
+  }, [pdf, n, zoom, show, missed])
   return (
-    <div ref={area} data-pan={zoom > 1 || undefined} className={cx('relative min-h-0 min-w-0', zoom > 1 && 'overflow-auto overscroll-contain [scrollbar-width:thin]')}>
+    <div ref={area} inert={ahead} data-pan={zoom > 1 || undefined} style={{ width: `${100 / per}%`, transform: `translateX(${at * 100}%)` }} className={cx('absolute inset-y-0 left-0 bg-card', zoom > 1 && 'overflow-auto overscroll-contain [scrollbar-width:thin]')}>
       {state === 'wait' && <Lines />}
       {typeof state === 'object' && <Failed cut={state.cut} again={again} />}
       {/* the white of the paper becomes the colour of the page; it lies over Try again, which must stay clickable */}

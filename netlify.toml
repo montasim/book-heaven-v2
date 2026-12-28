@@ -4,3 +4,5 @@ publish = "dist"
 
 [build.environment]
 NODE_VERSION = "24"
+# covers are sent as small as they are shown (src/lib/pic.ts)
+VITE_RESIZE = "yes"

@@ -3,6 +3,7 @@ import { beside, facing } from '#/lib/beside.ts'
 import type { IconName } from '#/lib/icons.ts'
 import { cash } from '#/lib/money.ts'
 import { type Item, KINDS, KIND_ICON, KIND_WORD, type View, backOn } from '#/lib/view.ts'
+import { sized } from '#/lib/pic.ts'
 import { Turned } from './turned.tsx'
 import { Icon, cx } from './ui.tsx'
 
@@ -85,7 +86,7 @@ export function Tip({ byId, today, path, currency }: { byId: View['byId']; today
       take()
       /* from one book to the next there is no wait */
       const img = byId.get(Number(el.dataset.book))?.look.img
-      if (img && onShelf(el)) new Image().src = img
+      if (img && onShelf(el)) new Image().src = sized(img, 320)
       /* passing over a whole shelf does not turn every book */
       timer = setTimeout(show, onShelf(el) ? Math.min(wait, 140) : Date.now() - last < 250 ? 0 : wait)
     }
