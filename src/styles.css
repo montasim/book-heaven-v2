@@ -844,6 +844,15 @@
   & :is(h3, h4, h5, h6) {
     font-size: 20px;
   }
+  /* a wide table stays on its page, and does not lie over the next one */
+  & :is(td, th) {
+    padding: 0.25em 0.4em 0.25em 0;
+    font-size: 0.8em;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    text-align: start;
+    vertical-align: top;
+  }
   & :is(blockquote, ul, ol, dl, pre, table, figure, hr) {
     margin: 1em 0;
   }

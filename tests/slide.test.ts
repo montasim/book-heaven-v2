@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { ends, pulled } from '#/lib/leaf.ts'
 import { sized } from '#/lib/pic.ts'
 import { places } from '#/lib/places.ts'
 
@@ -20,4 +21,15 @@ test('a smaller cover is asked for only where one is made', () => {
   expect(sized('/api/covers/a.jpg', 320, true)).toBe('/.netlify/images?url=%2Fapi%2Fcovers%2Fa.jpg&w=320')
   expect(sized('/api/covers/a.jpg', 320, false)).toBe('/api/covers/a.jpg')
   expect(sized('blob:http://localhost/1', 320, true)).toBe('blob:http://localhost/1')
+})
+
+test('a sheet follows the finger from where it lies to where it ends', () => {
+  for (const two of [true, false])
+    for (const by of [1, -1] as const) {
+      const [from, to] = ends(two, by)
+      expect(pulled(0, 300, two, by)).toBeCloseTo(from)
+      expect(pulled(300, 300, two, by)).toBeCloseTo(to)
+      expect(pulled(150, 300, two, by)).toBeGreaterThan(0)
+      expect(pulled(-20, 300, two, by)).toBeCloseTo(from)
+    }
 })

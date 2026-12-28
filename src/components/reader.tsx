@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { type Leaf, ends, lift, pulled } from '#/lib/leaf.ts'
 import { nextPart } from '#/lib/series.ts'
 import type { Item } from '#/lib/view.ts'
 import { useApp } from './app.tsx'
@@ -36,11 +37,14 @@ const ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3]
 /** The next one up or down; the same when there is none. */
 const step = (all: number[], now: number, by: 1 | -1) => (by > 0 ? all.find((x) => x > now) : all.findLast((x) => x < now)) ?? now
 
+/** Two pages are seen at once. */
+const TWO = '(min-width: 761px)'
+
 /** What was true a moment ago: the pages next to the open one are made when a turn is over, not during it. */
 export function useCalm<T>(now: T) {
   const [calm, setCalm] = useState<T | null>(null)
   useEffect(() => {
-    const timer = setTimeout(() => setCalm(now), 450)
+    const timer = setTimeout(() => setCalm(now), matchMedia(TWO).matches ? 800 : 600)
     return () => clearTimeout(timer)
   }, [now])
   return calm
@@ -61,26 +65,31 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
   const tone = dark ? { tip: 'White page', icon: 'sun' as const } : warm ? { tip: 'Dark page', icon: 'moon' as const } : { tip: 'Warm page', icon: 'sun' as const }
   const swipe = !flat
   const strip = useRef<HTMLDivElement>(null)
-  /** Where the pages are while they move, in pixels from their place. */
-  const shift = () => new DOMMatrix(getComputedStyle(strip.current!).transform).m41
-  /** Lets the pages go from there to their place. */
-  const settle = (from: number) => {
-    const el = strip.current!
-    for (const a of el.getAnimations()) a.cancel()
-    el.style.transform = ''
-    if (from && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{ transform: `translateX(${from}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.25,.7,.25,1)' })
+  const host = useRef<HTMLDivElement>(null)
+  /** the sheet of paper that is turning */
+  const leaf = useRef<Leaf>(null)
+  const down = () => {
+    leaf.current?.remove()
+    leaf.current = null
   }
-  /** The new pages are in place at once, and slide there from where they were seen. `still`: a held key turns too fast to slide. */
-  const slide = (by: 1 | -1, still?: boolean) => {
+  useEffect(() => down, [])
+  /** Turns the page, like paper. `still`: a held key goes too fast for that. */
+  const flip = (by: 1 | -1, still?: boolean) => {
     if (!turn || (by > 0 ? turn.last : turn.first)) return
-    const width = strip.current!.clientWidth
-    const from = shift() + by * width
-    flushSync(by > 0 ? turn.next : turn.prev)
-    /* two turns in a row: further back than that the pages may be gone */
-    settle(swipe && !still ? Math.max(-2 * width, Math.min(2 * width, from)) : 0)
+    down()
+    const go = by > 0 ? turn.next : turn.prev
+    if (!swipe || still || matchMedia('(prefers-reduced-motion: reduce)').matches) return go()
+    const two = matchMedia(TWO).matches
+    const [from, to] = ends(two, by)
+    const rise = lift(host.current!, strip.current!, by, two)
+    flushSync(go)
+    leaf.current = rise(0)
+    leaf.current.clear()
+    leaf.current.set(from)
+    leaf.current.run(to, two ? 760 : 560, down)
   }
-  const prev = () => slide(-1)
-  const next = () => slide(1)
+  const prev = () => flip(-1)
+  const next = () => flip(1)
   useEffect(() => r.atEnd(!!turn?.last))
 
   const keys = useRef((_: KeyboardEvent) => {})
@@ -99,8 +108,8 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
           return pan.scrollBy({ left, top, behavior: 'smooth' })
         }
       }
-      if (e.key === 'ArrowRight') slide(1, e.repeat)
-      if (e.key === 'ArrowLeft') slide(-1, e.repeat)
+      if (e.key === 'ArrowRight') flip(1, e.repeat)
+      if (e.key === 'ArrowLeft') flip(-1, e.repeat)
       if (e.key === '+' || e.key === '=') resize(1)
       if (e.key === '-') resize(-1)
       if (e.key === 'f') setFull(!full)
@@ -122,11 +131,13 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
     visualViewport?.addEventListener('resize', on)
     return () => visualViewport?.removeEventListener('resize', on)
   }, [])
-  /** the finger: where it came down, where the pages were, and whether it moves them */
-  const drag = useRef<{ from: number; x: number; y: number; at: number; on: boolean } | null>(null)
+  /** the finger: where it came down, and once it turns a page: which way, and where that began */
+  const drag = useRef<{ x: number; y: number; from: number; by: 0 | 1 | -1; two: boolean } | null>(null)
+  /** Lets go of the page: it falls back. */
   const drop = () => {
-    if (drag.current?.on) settle(shift())
+    const d = drag.current
     drag.current = null
+    if (d?.by) leaf.current?.run(ends(d.two, d.by)[0], 260, down)
   }
   const back = { icon: 'prev', label: 'Previous page', 'aria-disabled': !turn || turn.first, onClick: prev } as const
   const on = { icon: 'next', label: 'Next page', 'aria-disabled': !turn || turn.last, onClick: next } as const
@@ -191,42 +202,44 @@ export function Frame({ r, chapter, turn, text, flat, children }: { r: Reader; c
           className={cx('spread relative size-full [--pad:24px] tab:[--pad:clamp(28px,4.4vw,64px)]', !flat && 'fold', swipe && !pinched && 'touch-pan-y touch-pinch-zoom', full ? 'rounded-none! shadow-none!' : 'tab:max-h-[860px]', 'text-ink')}
           onTouchStart={(e) => {
             drop()
-            if (swipe && turn && e.touches.length === 1 && (visualViewport?.scale ?? 1) < 1.05) drag.current = { from: e.touches[0].clientX, x: e.touches[0].clientX, y: e.touches[0].clientY, at: 0, on: false }
+            if (swipe && turn && e.touches.length === 1 && (visualViewport?.scale ?? 1) < 1.05) drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, from: 0, by: 0, two: matchMedia(TWO).matches }
           }}
           onTouchMove={(e) => {
             const d = drag.current
             if (!d || !turn) return
             const x = e.touches[0].clientX - d.x
             const y = e.touches[0].clientY - d.y
-            if (!d.on) {
+            if (!d.by) {
               if (Math.max(Math.abs(x), Math.abs(y)) < 10) return
               if (Math.abs(x) < 1.5 * Math.abs(y) || getSelection()?.toString()) return void (drag.current = null)
-              /* pages that still move are caught where they are */
-              Object.assign(d, { on: true, at: shift(), x: d.x + x })
-              for (const a of strip.current!.getAnimations()) a.cancel()
-              strip.current!.style.transform = `translateX(${d.at}px)`
-              return
+              d.by = x < 0 ? 1 : -1
+              d.from = x
+              down()
+              if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+              leaf.current = lift(host.current!, strip.current!, d.by, d.two)(d.by)
             }
-            /* no page there: it gives way a little */
-            const none = x > 0 ? turn.first : turn.last
-            strip.current!.style.transform = `translateX(${d.at + (none ? x / 4 : x)}px)`
+            const far = Math.max(0, (d.from - x) * d.by)
+            /* no page there: it only lifts a little */
+            const none = d.by > 0 ? turn.last : turn.first
+            leaf.current?.set(pulled(far / (none ? 6 : 1), strip.current!.clientWidth, d.two, d.by))
           }}
           onTouchEnd={(e) => {
             const d = drag.current
-            const x = d?.on ? e.changedTouches[0].clientX - d.from : 0
-            if (Math.abs(x) > 45 && turn && !(x < 0 ? turn.last : turn.first)) {
-              drag.current = null
-              slide(x < 0 ? 1 : -1)
-            } else drop()
+            const x = d?.by ? (d.x - e.changedTouches[0].clientX) * d.by : 0
+            if (!d?.by || !turn || x < 45 || (d.by > 0 ? turn.last : turn.first)) return drop()
+            drag.current = null
+            flushSync(d.by > 0 ? turn.next : turn.prev)
+            leaf.current?.clear()
+            leaf.current?.run(ends(d.two, d.by)[1], 420, down)
           }}
           onTouchCancel={drop}
         >
           <div className={cx('absolute inset-0 rounded-[inherit]', turn && 'overflow-clip')}>
-            {/* isolate: the paper of a drawn page mixes with the page under it, also while it moves */}
-            <div ref={strip} data-strip className="absolute inset-0 isolate">
+            <div ref={strip} data-strip className="absolute inset-0">
               {children}
             </div>
           </div>
+          <div ref={host} data-turning inert className="pointer-events-none absolute inset-0" />
         </div>
         <Turn {...on} className={cx('max-tab:hidden', full && cx(fade, SIDE, 'right-4'))} />
       </div>
